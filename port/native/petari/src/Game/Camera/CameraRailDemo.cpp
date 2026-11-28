@@ -1,4 +1,5 @@
 #include "Game/Camera/CameraRailDemo.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Camera/CameraParamChunk.hpp"
 #include "Game/Camera/CameraDirector.hpp"
 #include "Game/Camera/CameraLocalUtil.hpp"
@@ -29,7 +30,9 @@ CameraTargetObj* CameraRailDemo::calc() {
         break;
     }
 
-    mDemoTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mDemoTimer++;
+    }
     return nullptr;
 }
 

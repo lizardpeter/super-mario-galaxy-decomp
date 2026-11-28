@@ -1,4 +1,5 @@
 #include "Game/Camera/CameraDead.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Camera/CameraParamChunk.hpp"
 #include "Game/Camera/Camera.hpp"
 #include "Game/Camera/CameraLocalUtil.hpp"
@@ -59,7 +60,9 @@ CameraTargetObj* CameraDead::calc() {
     }
 
     CameraLocalUtil::setFovy(this, mFovy);
-    mDeadFrame++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mDeadFrame++;
+    }
 
     return CameraLocalUtil::getTarget(this);
 }

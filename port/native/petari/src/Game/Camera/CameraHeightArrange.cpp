@@ -1,4 +1,5 @@
 #include "Game/Camera/CameraHeightArrange.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/System/NebulaFrameClock.hpp"
 #include "Game/Camera/Camera.hpp"
 #include "Game/Camera/CameraLocalUtil.hpp"
@@ -200,8 +201,12 @@ void CameraHeightArrange::arrangeVPan() {
     calcPose();
     updateUpper();
     updateLower();
-    mStateTime++;
-    mChaseTime++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mStateTime++;
+    }
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mChaseTime++;
+    }
 }
 
 void CameraHeightArrange::calcPose() {
@@ -246,7 +251,8 @@ void CameraHeightArrange::updateUpper() {
             riseRate = 1.0f;
         }
 
-        f32 watchRiseOffset = mCameraWatchPosOffset + offset * riseRate;
+        // A fraction of the needed offset each authored step: a tick takes its share (docs/fixed-tick.md).
+        f32 watchRiseOffset = mCameraWatchPosOffset + offset * NebulaTick::approachPerTick(riseRate);
         f32 posOffsetLag = watchRiseOffset - mCameraPosOffset;
         mCameraWatchPosOffset = watchRiseOffset;
 
@@ -257,12 +263,16 @@ void CameraHeightArrange::updateUpper() {
         calcPose();
         mIsCatchup = true;
 
-        mRiseTime++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mRiseTime++;
+        }
         if (mRiseTime > mRiseDelay) {
             mRiseTime = mRiseDelay;
         }
     } else {
-        mRiseTime--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mRiseTime--;
+        }
         if (mRiseTime < 0) {
             mRiseTime = 0;
             mRiseEaseTime = 0;
@@ -270,7 +280,9 @@ void CameraHeightArrange::updateUpper() {
     }
 
     if (mRiseTime > 0) {
-        mRiseEaseTime++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mRiseEaseTime++;
+        }
     }
     if (mRiseEaseTime > mMaxRiseEaseTime) {
         mRiseEaseTime = mMaxRiseEaseTime;
@@ -292,7 +304,7 @@ void CameraHeightArrange::updateLower() {
                 dropRate = 1.0f;
             }
 
-            f32 watchDropOffset = mCameraWatchPosOffset + offset * dropRate;
+            f32 watchDropOffset = mCameraWatchPosOffset + offset * NebulaTick::approachPerTick(dropRate);
             f32 posOffsetLag = mCameraPosOffset - watchDropOffset;
             mCameraWatchPosOffset = watchDropOffset;
 
@@ -302,13 +314,17 @@ void CameraHeightArrange::updateLower() {
 
             calcPose();
 
-            mDropTime++;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mDropTime++;
+            }
             if (mDropTime > mDropDelay) {
                 mDropTime = mDropDelay;
             }
         }
     } else {
-        mDropTime--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mDropTime--;
+        }
         if (mDropTime < 0) {
             mDropTime = 0;
         }
@@ -363,7 +379,8 @@ void CameraHeightArrange::chase() {
 
 void CameraHeightArrange::updateHeightAndOffset() {
     Vec3f globalAxis = getGlobalAxis();
-    f32 rate = mVPanUse ? ::sLocalOffsetRateScale : 1.0f;
+    // Eased each authored step by this fraction: a tick takes its share (docs/fixed-tick.md).
+    f32 rate = NebulaTick::approachPerTick(mVPanUse ? ::sLocalOffsetRateScale : 1.0f);
 
     mCameraWatchPosOffset += -mCameraWatchPosOffset * rate;
     mCameraPosOffset += -mCameraPosOffset * rate;

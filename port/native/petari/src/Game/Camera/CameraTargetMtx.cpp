@@ -1,4 +1,5 @@
 #include "Game/Camera/CameraTargetMtx.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/AreaObj/CubeCamera.hpp"
 #include "Game/Util/AreaObjUtil.hpp"
 #include "Game/Util/GravityUtil.hpp"
@@ -59,7 +60,10 @@ void CameraTargetMtx::movement() {
         mInvalidLastMove = false;
         mLastMove.zero();
     } else {
+        // A target's last move is an amount per authored step, as the actor and player targets give it (their
+        // velocity, the player's last move): this tick's move x k (docs/fixed-tick.md).
         mLastMove.sub(position, mPosition);
+        NebulaTick::scalePerStep(&mLastMove);
     }
 
     mPosition.set(position);

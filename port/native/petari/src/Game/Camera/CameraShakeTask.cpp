@@ -1,4 +1,5 @@
 #include "Game/Camera/CameraShakeTask.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Camera/CameraShakePatternImpl.hpp"
 
 CameraShakeTask::CameraShakeTask(CameraShakePattern* pPattern)
@@ -54,12 +55,16 @@ void CameraShakeTask::startCommon(u32 delay) {
 }
 
 void CameraShakeTask::updatePattern() {
-    mPattern->mFrame++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mPattern->mFrame++;
+    }
     mPattern->update();
 
     if (mPattern->isEnd()) {
         if (!mIsInfinite) {
-            mTime--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mTime--;
+            }
         }
 
         mDelayTimer = 0;

@@ -1,4 +1,5 @@
 #include "Game/Camera/CameraFollow.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Camera/CameraParamChunk.hpp"
 #include "Game/Camera/Camera.hpp"
 #include "Game/Camera/CameraCalc.hpp"
@@ -131,7 +132,7 @@ void CameraFollow::calcRotPos() {
     Vec3f pos = mPos;
     f32 length, angleX, angleY;
     MR::crossToPolar(watchPos, pos, &length, &angleX, &angleY);
-    angleY = MR::convergeRadian(angleY, mAngleYTarget, mAngleYSpeed);
+    angleY = MR::convergeRadian(angleY, mAngleYTarget, NebulaTick::perTick(mAngleYSpeed));
     if (angleY < mAngleYTarget + 0.000002f && angleY > mAngleYTarget - 0.000002f) {
         mIsRounding = false;
     }
@@ -162,7 +163,8 @@ void CameraFollow::constrainDistance(Vec3f* pPos, const Vec3f& rWatchPos) {
     } else if (!(diff.length() < mDistMax)) {
         f32 dist = diff.length();
         MR::normalize(&diff);
-        diff.scale(mDistMax + (dist - mDistMax) * 0.5f);
+        // Half the excess each authored step: a tick keeps its root (docs/fixed-tick.md).
+        diff.scale(mDistMax + (dist - mDistMax) * NebulaTick::decayPerTick(0.5f));
     }
 
     *pPos = diff + rWatchPos;
@@ -170,11 +172,11 @@ void CameraFollow::constrainDistance(Vec3f* pPos, const Vec3f& rWatchPos) {
 
 void CameraFollow::constrainAngleX(f32* pAngleX) {
     if (*pAngleX > mAngleXMin + mAngleXRange) {
-        *pAngleX = *pAngleX + (mAngleXMin + mAngleXRange - *pAngleX) * 0.5f;
+        *pAngleX = *pAngleX + (mAngleXMin + mAngleXRange - *pAngleX) * NebulaTick::approachPerTick(0.5f);
     }
 
     if (*pAngleX < mAngleXMin) {
-        *pAngleX = *pAngleX + (mAngleXMin - *pAngleX) * 0.5f;
+        *pAngleX = *pAngleX + (mAngleXMin - *pAngleX) * NebulaTick::approachPerTick(0.5f);
     }
 }
 
@@ -186,7 +188,8 @@ void CameraFollow::constrainAngleY(f32* pAngleY, const Vec3f& rDir, f32 vecLengt
     if (CameraLocalUtil::tryCameraResetTrigger()) {
         startRound(angleY, ::sRoundResetAddition);
     } else {
-        *pAngleY = MR::convergeRadian(*pAngleY, angleY, getMagnitudeOfMovingRound() * MR::pi() / 180.0f);
+        // An angle per authored step: a tick turns its share (docs/fixed-tick.md).
+        *pAngleY = MR::convergeRadian(*pAngleY, angleY, NebulaTick::perTick(getMagnitudeOfMovingRound() * MR::pi() / 180.0f));
     }
 }
 
@@ -223,11 +226,11 @@ void CameraFollow::checkShiftStateToRound(const Vec3f& rWatchPos, const Vec3f& r
 void CameraFollow::arrangeHeight() {
     reflectRotOffset();
     if (!mCheckWall) {
-        mAngleXSpeed *= 0.99f;
+        mAngleXSpeed *= NebulaTick::decayPerTick(0.99f);
     } else {
         Vec3f camDir = CameraLocalUtil::getWatchPos(this) - CameraLocalUtil::getPos(this);
         if (camDir.dot(CameraLocalUtil::getTarget(this)->getFrontVec()) < 0.0f) {
-            mAngleXSpeed *= 0.99f;
+            mAngleXSpeed *= NebulaTick::decayPerTick(0.99f);
         } else {
             if (isWallForward()) {
                 arrangeLookUp();
@@ -242,7 +245,7 @@ void CameraFollow::reflectRotOffset() {
     f32 length, angleX, angleY;
     MR::crossToPolar(CameraLocalUtil::getWatchPos(this), CameraLocalUtil::getPos(this), &length, &angleX, &angleY);
 
-    angleX += mAngleXSpeed;
+    angleX += NebulaTick::perTick(mAngleXSpeed);
     if (angleX > ::sLookDownAngle) {
         angleX = ::sLookDownAngle;
     }
@@ -261,11 +264,11 @@ bool CameraFollow::isWallForward() const {
 void CameraFollow::arrangeLookUp() {
     Vec3f mapPos;
     if (!checkAscent(&mapPos)) {
-        mAngleXSpeed *= 0.99f;
+        mAngleXSpeed *= NebulaTick::decayPerTick(0.99f);
         return;
     }
 
-    mAngleXSpeed *= 0.99f;
+    mAngleXSpeed *= NebulaTick::decayPerTick(0.99f);
 }
 
 bool CameraFollow::checkAscent(Vec3f* pVec) const {
@@ -285,7 +288,7 @@ bool CameraFollow::checkAscent(Vec3f* pVec) const {
 void CameraFollow::arrangeLookDown() {
     Vec3f mapPos;
     if (checkDescent(&mapPos)) {
-        mAngleXSpeed *= 0.99f;
+        mAngleXSpeed *= NebulaTick::decayPerTick(0.99f);
         return;
     }
 
@@ -293,9 +296,9 @@ void CameraFollow::arrangeLookDown() {
     MR::crossToPolar(CameraLocalUtil::getWatchPos(this), CameraLocalUtil::getPos(this), &length, &angleX, &angleY);
 
     if (angleX > ::sLookDownAngle) {
-        mAngleXSpeed *= 0.99f;
+        mAngleXSpeed *= NebulaTick::decayPerTick(0.99f);
     } else {
-        mAngleXSpeed += (::sLookDownAngle - angleX - mAngleXSpeed) * 0.02f;
+        mAngleXSpeed += (::sLookDownAngle - angleX - mAngleXSpeed) * NebulaTick::approachPerTick(0.02f);
     }
 }
 

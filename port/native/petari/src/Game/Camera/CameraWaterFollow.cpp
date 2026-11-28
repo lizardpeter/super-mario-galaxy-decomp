@@ -1,4 +1,5 @@
 #include "Game/Camera/CameraWaterFollow.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Camera/CameraParamChunk.hpp"
 #include "Game/Camera/CameraLocalUtil.hpp"
 #include "Game/Camera/CameraMan.hpp"
@@ -42,7 +43,9 @@ CameraTargetObj* CameraWaterFollow::calc() {
 
     if (mIsRounding) {
         gravSide = mSide;
-        mRoundingFrame++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mRoundingFrame++;
+        }
 
         f32 rate = static_cast< f32 >(mRoundingFrame) / static_cast< f32 >(::sRoundingFrame);
         if (rate > 1.0f) {

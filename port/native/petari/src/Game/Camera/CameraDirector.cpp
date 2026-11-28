@@ -1,4 +1,5 @@
 #include "Game/Camera/CameraDirector.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Util/Array.hpp"
 #include "Game/Boss/BossStinkBug.hpp"
 #include "Game/Camera/CameraCover.hpp"
@@ -201,10 +202,14 @@ void CameraDirector::calcSubjective() {
         MR::stopPlayerFpView();
     }
 
+    // The first-person blend counts ticks; its lengths are authored steps x k (docs/fixed-tick.md).
+    const s32 interpolateTicks = NebulaTick::ticksOfSteps(::sSubjectiveInterpolateFrame);
+    const s32 posTicks = NebulaTick::ticksOfSteps(::sSubjectivePosInterpolateFrame);
+    const s32 rotTicks = NebulaTick::ticksOfSteps(::sSubjectiveRotInterpolateFrame);
     if (mIsSubjectiveCamera) {
         mSubjectiveFrame++;
-        if (mSubjectiveFrame > ::sSubjectiveInterpolateFrame) {
-            mSubjectiveFrame = ::sSubjectiveInterpolateFrame;
+        if (mSubjectiveFrame > interpolateTicks) {
+            mSubjectiveFrame = interpolateTicks;
         }
     } else {
         mSubjectiveFrame--;
@@ -233,16 +238,16 @@ void CameraDirector::calcSubjective() {
     Pos3f viewMtx;
     calcViewMtxFromPoseParam(&viewMtx, mCameraManSubjective->mPoseParam);
 
-    s32 posFrame = mSubjectiveFrame - ::sSubjectivePosInterpolateFrame;
-    if (posFrame > ::sSubjectiveInterpolateFrame - ::sSubjectivePosInterpolateFrame) {
-        posFrame = ::sSubjectiveInterpolateFrame - ::sSubjectivePosInterpolateFrame;
+    s32 posFrame = mSubjectiveFrame - posTicks;
+    if (posFrame > interpolateTicks - posTicks) {
+        posFrame = interpolateTicks - posTicks;
     }
 
     f32 posRate;
-    if (mSubjectiveFrame >= ::sSubjectiveInterpolateFrame - ::sSubjectivePosInterpolateFrame) {
+    if (mSubjectiveFrame >= interpolateTicks - posTicks) {
         posRate = 1.0f;
     } else {
-        posRate = MR::cos(MR::pi() + posFrame * MR::pi() / (::sSubjectiveInterpolateFrame - ::sSubjectivePosInterpolateFrame)) * 0.5f + 0.5f;
+        posRate = MR::cos(MR::pi() + posFrame * MR::pi() / (interpolateTicks - posTicks)) * 0.5f + 0.5f;
     }
 
     const CameraPoseParam* param = mCameraManSubjective->mPoseParam;
@@ -251,12 +256,12 @@ void CameraDirector::calcSubjective() {
 
     Vec3f newPos = localPos * (1.0f - posRate) + param->mPos * posRate;
 
-    s32 rotFrame = mSubjectiveFrame - ::sSubjectiveRotInterpolateFrame;
+    s32 rotFrame = mSubjectiveFrame - rotTicks;
     if (rotFrame < 0) {
         rotFrame = 0;
     }
 
-    f32 rotRate = MR::cos(MR::pi() + rotFrame * MR::pi() / (::sSubjectiveInterpolateFrame - ::sSubjectiveRotInterpolateFrame)) * 0.5f + 0.5f;
+    f32 rotRate = MR::cos(MR::pi() + rotFrame * MR::pi() / (interpolateTicks - rotTicks)) * 0.5f + 0.5f;
 
     Quat4f invRot;
     inv.getQuat(invRot);
@@ -296,7 +301,7 @@ void CameraDirector::createViewMtx() {
 }
 
 void CameraDirector::checkStartCondition() {
-    if (mIsStartCameraActive && getCurrentCameraMan() == mCameraManGame && mStartTime++ > 30 && mTargetHolder->isMoving()) {
+    if (mIsStartCameraActive && getCurrentCameraMan() == mCameraManGame && (NebulaTick::isStepTick() ? mStartTime++ : mStartTime) > 30 && mTargetHolder->isMoving()) {
         mIsStartCameraActive = false;
         mCameraManGame->endStartPosCamera();
     }
@@ -563,7 +568,7 @@ void CameraDirector::startSubjectiveCamera(s32 /*camType*/) {
         MR::turnOffDOFInSubjective();
     }
 
-    if (mSubjectiveFrame < ::sSubjectiveInterpolateFrame) {
+    if (mSubjectiveFrame < NebulaTick::ticksOfSteps(::sSubjectiveInterpolateFrame)) {  // ticks (docs/fixed-tick.md)
         MR::startCenterScreenBlur(::sSubjectiveInterpolateFrame, 15.0f, 80, 5, 10);
     }
 }
@@ -576,7 +581,7 @@ void CameraDirector::endSubjectiveCamera(s32 endType) {
         mIsSubjectiveCamera = false;
 
         if (!forceEnd) {
-            MR::startCenterScreenBlur(mSubjectiveFrame, 15.0f, 80, 5, 10);
+            MR::startCenterScreenBlur(NebulaTick::stepOfTick(mSubjectiveFrame), 15.0f, 80, 5, 10);  // in authored steps
         }
     }
 

@@ -1,4 +1,5 @@
 #include "Game/Camera/CameraViewInterpolator.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Util/MotionSignal.hpp"
 #include "Game/AreaObj/AreaObj.hpp"
 #include "Game/AreaObj/CameraRepulsiveArea.hpp"
@@ -58,7 +59,8 @@ void CameraViewInterpolator::updateCameraMtx(MtxPtr pMtx, const Vec3f& rPos, con
 void CameraViewInterpolator::setInterpolation(u32 time) {
     if (!mIsInterpolationOff) {
         mInterpolateTimer = 0;
-        mInterpolateTime = time;
+        // Authored steps as ticks: the timer counts ticks (docs/fixed-tick.md).
+        mInterpolateTime = NebulaTick::ticksOfSteps(time);
 
         if (time == 0) {
             mIsForceCameraChange = true;
@@ -225,15 +227,18 @@ void CameraViewInterpolator::reduceOscillation() {
     Vec3f pos;
     mMtx.getTrans(pos);
 
-    f32 invRate = 1.0f - mRate;
+    // The view eases toward its target by a fraction each authored step: a tick takes its share (docs/fixed-tick.md).
+    f32 invRate = NebulaTick::approachPerTick(1.0f - mRate);
+    const f32 keepRate = NebulaTick::multiplier() == 1 ? mRate : 1.0f - invRate;
     Quat4f interpRot;
     rot.slerp(targetRot, invRate);
     rot.normalize();
-    pos = pos * mRate + targetPos * invRate;
+    pos = pos * keepRate + targetPos * invRate;
 
     mMtx.makeQuat(rot);
     mMtx.setTrans(pos);
-    mFovy = mFovy * 0.9f + mTargetFovy * 0.1f;
+    const f32 fovyRate = NebulaTick::approachPerTick(0.1f);
+    mFovy = NebulaTick::multiplier() == 1 ? mFovy * 0.9f + mTargetFovy * 0.1f : mFovy * (1.0f - fovyRate) + mTargetFovy * fovyRate;
 }
 
 void CameraViewInterpolator::updateCalcState(const CameraTargetObj* pTargetObj) {
@@ -244,11 +249,14 @@ void CameraViewInterpolator::updateCalcState(const CameraTargetObj* pTargetObj) 
             break;
         }
 
-        mTargetPosition += pTargetObj->getLastMove();
+        // The target's last move is per authored step: the view follows this tick's share (docs/fixed-tick.md).
+        Vec3f tickMove(pTargetObj->getLastMove());
+        NebulaTick::scalePerTick(&tickMove);
+        mTargetPosition += tickMove;
         if (mIsCorrectErpPositionOn) {
             Vec3f targetPos;
             mTargetMtx.getTrans(targetPos);
-            targetPos += pTargetObj->getLastMove();
+            targetPos += tickMove;
             mTargetMtx.setTrans(targetPos);
         }
 
@@ -294,6 +302,8 @@ void CameraViewInterpolator::interpolateCameraSwitching(MtxPtr pMtx, const Vec3f
 
     f32 rate = static_cast< f32 >(mInterpolateTimer) / static_cast< f32 >(mInterpolateTime);
     rate *= rate;
+    // Each authored step blends by this fraction toward the new camera: a tick takes its share.
+    rate = NebulaTick::approachPerTick(rate);
 
     CameraLocalUtil::slerpCamera(&rot, rot, newTargetRot, rate, false);
     rot.normalize();
@@ -314,7 +324,7 @@ void CameraViewInterpolator::interpolateCameraSwitching(MtxPtr pMtx, const Vec3f
 
     mTargetFovy += rate * (fovy - mTargetFovy);
 
-    mInterpolateTimer++;
+    mInterpolateTimer++;  // ticks (the time is in ticks: setInterpolation)
     if (mInterpolateTimer > mInterpolateTime) {
         mInterpolateTimer = mInterpolateTime;
     }

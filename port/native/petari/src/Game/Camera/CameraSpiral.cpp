@@ -1,4 +1,5 @@
 #include "Game/Camera/CameraSpiral.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Camera/CameraParamChunk.hpp"
 #include "Game/Camera/CameraLocalUtil.hpp"
 #include "Game/Camera/CameraTargetObj.hpp"
@@ -70,7 +71,9 @@ CameraTargetObj* CameraSpiral::calc() {
     CameraLocalUtil::setUpVec(this, up);
     CameraLocalUtil::setWatchUpVec(this, CameraLocalUtil::getTarget(this)->getUpVec());
 
-    mTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mTimer++;
+    }
     if (mTimer > mEndTime) {
         mTimer = mEndTime;
     }

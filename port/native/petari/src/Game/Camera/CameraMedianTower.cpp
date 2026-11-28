@@ -1,4 +1,5 @@
 #include "Game/Camera/CameraMedianTower.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Camera/CameraParamChunk.hpp"
 #include "Game/Camera/CameraLocalUtil.hpp"
 #include "Game/Camera/CameraTargetObj.hpp"
@@ -147,7 +148,9 @@ void CameraMedianTower::calcDistance(Vec3f* pPos, const Vec3f& rPos) {
 }
 
 void CameraMedianTower::updateReset(const Vec3f& rPos, const Vec3f& rWatchPos, const Vec3f& rAxis) {
-    mInterpolateTime--;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mInterpolateTime--;
+    }
     if (mInterpolateTime < 0) {
         mInterpolateTime = 0;
     }
