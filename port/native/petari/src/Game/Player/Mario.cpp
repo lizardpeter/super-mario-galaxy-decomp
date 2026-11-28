@@ -1,4 +1,5 @@
 #include "Game/Player/Mario.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Render/TypedDraw.hpp"
 #include "Game/Animation/XanimeCore.hpp"
 #include "Game/Enemy/KarikariDirector.hpp"
@@ -358,8 +359,15 @@ void Mario::checkKeyLock() {
 }
 
 void Mario::updateTimers() {
+    // Timers in authored steps: they advance on the tick that begins each step (docs/fixed-tick.md).
+    if (!NebulaTick::isStepTick()) {
+        return;
+    }
+
     if (mMovementStates.onGround) {
-        mLandTimer++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mLandTimer++;
+        }
     }
 
     if (mLedgeFallTimer != 0) {
@@ -377,7 +385,7 @@ void Mario::updateTimers() {
 
 void Mario::updateMorphResetTimer() {
     u16 timer = mMorphResetTimer;
-    if (timer == 0) {
+    if (timer == 0 || !NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
         return;
     }
 
@@ -851,13 +859,17 @@ bool Mario::createCorrectionMtx(MtxPtr pMtx, Vec3f* pOut) {
 
         if (mCorrectionTurnTimer != 0) {
             mCorrectionAngle += (MR::pi() - mCorrectionAngle) / static_cast< f32 >(mCorrectionTurnTimer);
-            mCorrectionTurnTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mCorrectionTurnTimer--;
+            }
             mCorrectionEaseTimer = 0;
         }
 
         if (mCorrectionEaseTimer != 0) {
             mCorrectionAngle = mCorrectionAngle * static_cast< f32 >(mCorrectionEaseTimer - 1) / static_cast< f32 >(mCorrectionEaseTimer);
-            mCorrectionEaseTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mCorrectionEaseTimer--;
+            }
             if (mCorrectionEaseTimer == 0) {
                 setFrontVecKeepUp(mFrontVec);
             }
@@ -1714,11 +1726,15 @@ void Mario::actionMain() {
         mSlopeSideSpeed = 0.0f;
         mSlopeSideDir.zero();
     } else {
-        mSlopeTimer++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mSlopeTimer++;
+        }
     }
 
     if (mSlopeSteerInhibitTimer != 0) {
-        mSlopeSteerInhibitTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mSlopeSteerInhibitTimer--;
+        }
     }
 
     if (mMovementStates.onGround && !mMovementStates.jumping) {
@@ -1753,7 +1769,9 @@ void Mario::updateGroundInfo() {
         mMovementStates.onGround = checkGround();
 
         if (mDrawStates.edgePushBack) {
-            mEdgePushTimer++;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mEdgePushTimer++;
+            }
         } else {
             mEdgePushTimer = 0;
         }
@@ -1780,7 +1798,9 @@ void Mario::updateGroundInfo() {
     }
 
     if (mSlipInhibitTimer != 0) {
-        mSlipInhibitTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mSlipInhibitTimer--;
+        }
     }
 
     updateFloorCode();

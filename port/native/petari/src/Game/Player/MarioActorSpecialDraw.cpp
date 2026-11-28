@@ -1,4 +1,5 @@
 #include "Game/LiveActor/HitSensor.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/System/NebulaFrameClock.hpp"
 #include "Game/Render/TypedDraw.hpp"
 #include "Game/Render/RenderTexture.hpp"
@@ -645,7 +646,9 @@ void MarioActor::updateDarkMask(u16 unused) {
     previous[index] = 0;
     previous[index + 1] = 255;
     RenderTexture::linear(image, NEBULA_TEXTURE_LINEAR_LA8, 8, 8, 1);
-    mDarkMaskTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mDarkMaskTimer++;
+    }
 }
 
 bool MarioActor::drawDarkMask() const {

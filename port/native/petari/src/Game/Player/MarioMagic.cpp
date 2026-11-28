@@ -1,4 +1,5 @@
 #include "Game/Player/MarioMagic.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/Player/MarioModule.hpp"
 
@@ -70,9 +71,11 @@ bool MarioMagic::update() {
         return false;
     }
 
-    mTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mTimer++;
+    }
 
-    if (mTimer == 25) {
+    if (NebulaTick::isStepTick() && mTimer == 25) {  // the moment the timer reaches it (docs/fixed-tick.md)
         stopEffect("スピンライト");
         playEffect("スピンライト消去");
     }

@@ -24,6 +24,9 @@ namespace NebulaFrameClock {
     u32 tickMultiplier();
     // Ticks a second: cStepsPerSecond x k. For what runs on real time (a movie's silent clock), not authored counts.
     u32 ticksPerSecond();
+    // The game's ticks: one begins with each update of the world (GameSystem::update, a world step).
+    void beginTick();
+    u32 tickCount();
     // Seconds of play as steps.
     constexpr s32 stepsOfSeconds(s32 seconds) {
         return seconds * static_cast< s32 >(NEBULA_STEPS_PER_SECOND);

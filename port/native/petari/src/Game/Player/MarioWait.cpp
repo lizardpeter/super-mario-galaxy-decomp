@@ -1,4 +1,5 @@
 #include "Game/Player/MarioWait.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/Mario.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/Player/MarioAnimator.hpp"
@@ -8,7 +9,9 @@
 
 void MarioAnimator::controlWaitAnimation() {
     if (mWaitHoldTimer) {
-        mWaitHoldTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mWaitHoldTimer--;
+        }
         return;
     }
 
@@ -92,7 +95,9 @@ void MarioAnimator::stopWaitAnimation() {
     }
 
     if (mWaitHoldTimer) {
-        mWaitHoldTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mWaitHoldTimer--;
+        }
         return;
     }
 
@@ -172,7 +177,9 @@ bool MarioWait::checkStart() {
     }
 
     if (MR::isNearZero(getPlayer()->mWalkSpeed)) {
-        mTimer++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mTimer++;
+        }
     } else {
         cancel = true;
     }
@@ -182,7 +189,7 @@ bool MarioWait::checkStart() {
         return false;
     }
 
-    if (mTimer == 1800) {
+    if (NebulaTick::isStepTick() && mTimer == 1800) {  // the moment the timer reaches it (docs/fixed-tick.md)
         if (MR::getAreaObj("NonSleepCube", getTrans()) != nullptr) {
             mKind = 1;
             return true;
@@ -243,7 +250,9 @@ bool MarioWait::update() {
         return false;
     }
 
-    mTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mTimer++;
+    }
     switch (mKind) {
     case 0:
         switch (mStep) {
@@ -254,7 +263,7 @@ bool MarioWait::update() {
                     duration = 210;
                 }
 
-                if (mTimer == duration) {
+                if (NebulaTick::isStepTick() && mTimer == duration) {  // the moment the timer reaches it (docs/fixed-tick.md)
                     mTimer = 0;
                     mStep++;
                     changeAnimation("特殊ウエイト1B");

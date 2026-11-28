@@ -1,4 +1,5 @@
 #include "Game/Player/MarioBlown.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/FireMarioBall.hpp"
 #include "Game/Player/Mario.hpp"
 #include "Game/Player/MarioActor.hpp"
@@ -60,7 +61,9 @@ bool MarioBlown::start() {
 }
 
 bool MarioBlown::update() {
-    mTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mTimer++;
+    }
 
     if (getPlayerMode() == PlayerMode_Teresa) {
         return false;

@@ -1,4 +1,5 @@
 #include "Game/Player/MarioFoo.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Render/TypedDraw.hpp"
 #include "Game/Render/FrameList.hpp"
 #include "Game/Render/TypedDraw.hpp"
@@ -115,7 +116,9 @@ bool MarioFoo::start() {
 }
 
 bool MarioFoo::update() {
-    mFrameCount++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mFrameCount++;
+    }
     if (checkTrgZ()) {
         playSound("声尻ドロップ");
         playSound("フーブレーキ");
@@ -163,7 +166,9 @@ bool MarioFoo::update() {
 
     if (!checkLvlA() && !checkLvlZ() && !mPitchTimer && mSpeed < ::cTurnMotionSpeed) {
         if (!mPushTimer) {
-            mIdleTimer++;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mIdleTimer++;
+            }
         }
 
         if (mIdleTimer >= 120) {
@@ -290,7 +295,9 @@ bool MarioFoo::update() {
     velocity += mUpVec * vertical * verticalRatio;
     addVelocity(velocity);
     if (mPushTimer) {
-        mPushTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mPushTimer--;
+        }
         addVelocity(mPushVelocity);
         if (mPushTimer < 120) {
             mPushVelocity.x *= 0.98f;
@@ -300,11 +307,15 @@ bool MarioFoo::update() {
     }
 
     if (mPitchTimer) {
-        mPitchTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mPitchTimer--;
+        }
     }
 
     if (mVerticalTimer) {
-        mVerticalTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mVerticalTimer--;
+        }
     }
 
     updateTilt();
@@ -318,7 +329,9 @@ bool MarioFoo::update() {
             mSphereHitTimer = 30;
             hitWall(-distance, nullptr);
         } else if (mSphereHitTimer) {
-            mSphereHitTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mSphereHitTimer--;
+            }
         }
     }
 
@@ -399,7 +412,9 @@ void MarioFoo::jet() {
     if (checkLvlA() && !mJetHeldFromStart) {
         speed = 0.0f;
         slowDown = 0.9f;
-        mBrakeTimer++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mBrakeTimer++;
+        }
         if (!isAnimationRun("フーファイタースピン")) {
             changeAnimation("フーファイター静止");
         }
@@ -415,7 +430,9 @@ void MarioFoo::jet() {
         mBraking = 1;
         getPlayer()->mHitStates.jet = true;
     } else if (mFrameCount < 8) {
-        mBrakeTimer++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mBrakeTimer++;
+        }
         mBraking = 1;
         mSpeed = 0.0f;
     } else if (mBrakeTimer) {
@@ -436,7 +453,9 @@ void MarioFoo::jet() {
                 mBrakeTimer = 20;
             }
 
-            mBrakeTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mBrakeTimer--;
+            }
             speed *= 2.0f;
             speedUp = 1.2f;
         }
@@ -548,7 +567,9 @@ void MarioFoo::spin() {
         }
 
         if (mSpinTimer) {
-            mSpinTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mSpinTimer--;
+            }
         }
     }
 }
@@ -574,7 +595,9 @@ bool MarioFoo::passRing(const HitSensor* pSensor) {
 f32 MarioFoo::calcRingAcc() {
     if (mRingBoostTimer) {
         if (mRingChargeTimer) {
-            mRingChargeTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mRingChargeTimer--;
+            }
             if (mRingChargeTimer == 1) {
                 MarioActor* actor = mActor;
                 actor->mFlashFogTimer = actor->getConst().getTable()->mStarPieceFogTime;
@@ -604,7 +627,9 @@ f32 MarioFoo::calcRingAcc() {
             acceleration = (1.0f - ratio) + acceleration * ratio;
         }
 
-        mRingBoostTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mRingBoostTimer--;
+        }
         return acceleration;
     }
 

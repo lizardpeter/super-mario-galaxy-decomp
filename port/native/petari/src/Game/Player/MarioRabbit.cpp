@@ -1,4 +1,5 @@
 #include "Game/Player/MarioRabbit.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/Mario.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/Player/MarioConst.hpp"
@@ -249,7 +250,9 @@ bool MarioRabbit::update() {
 
     if (getStickP() != 0.0f) {
         if (mTurnLockTimer) {
-            mTurnLockTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mTurnLockTimer--;
+            }
         } else {
             const Vec3f& direction = getWorldPadDir();
             if (mHighJump) {

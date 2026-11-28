@@ -1,4 +1,5 @@
 #include "Game/Player/MarioClimb.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/MarioActor.hpp"
 
 void Mario::connectToClimb() {
@@ -16,7 +17,9 @@ bool MarioClimb::update() {
     }
 
     if (mTimer != 0) {
-        mTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mTimer--;
+        }
     }
 
     addVelocity(getFrontVec(), 6.0f);

@@ -1,4 +1,5 @@
 #include "Game/Enemy/KarikariDirector.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/LiveActor/HitSensor.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/System/NebulaMods.hpp"
@@ -383,7 +384,9 @@ void MarioActor::updatePlayerMode() {
         return;
     }
 
-    mPlayerModeTimer--;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mPlayerModeTimer--;
+    }
 
     if (mPlayerModeTimer != 0) {
         return;

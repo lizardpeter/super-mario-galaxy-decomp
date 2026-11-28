@@ -1,4 +1,5 @@
 #include "Game/Enemy/KarikariDirector.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/System/NebulaMods.hpp"
 #include "Game/LiveActor/HitSensor.hpp"
 #include "Game/LiveActor/LiveActor.hpp"
@@ -601,7 +602,9 @@ bool Mario::taskOnTornadoCentering(u32) {
 
         addTrans(sensorOffset * ratio);
 
-        mTornadoCenteringTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mTornadoCenteringTimer--;
+        }
 
         if (mTornadoCenteringTimer == 0) {
             return false;
@@ -1145,7 +1148,9 @@ void Mario::procJump(bool atStart) {
     }
 
     if (mZeroGravityTimer != 0) {
-        mZeroGravityTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mZeroGravityTimer--;
+        }
         return;
     }
 
@@ -1225,7 +1230,11 @@ void Mario::procJump(bool atStart) {
             }
         }
 
-        mJumpTimer++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mJumpTimer++;
+            }
+        }
     } else {
         f32 ceilDist = calcDistToCeil(false);
         if (ceilDist < 160.0f) {
@@ -1252,7 +1261,11 @@ void Mario::procJump(bool atStart) {
     bool wasAirWalk = false;
     if (mBackAirWalkTimer != 0) {
         wasAirWalk = true;
-        mBackAirWalkTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mBackAirWalkTimer--;
+            }
+        }
     }
 
     if (mAirTimer > 10 && checkTrgA() && (mMovementStates.wallJumpQueued)) {
@@ -1279,8 +1292,10 @@ void Mario::procJump(bool atStart) {
         }
 
         if (mInvincibleJump != 0) {
-            if (mAirWalkTimer != 0) {
-                mAirWalkTimer--;
+            if (mAirWalkTimer != 0 && NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                    mAirWalkTimer--;
+                }
             }
 
             if (mAirWalkTimer == 0) {
@@ -1338,7 +1353,11 @@ void Mario::procJump(bool atStart) {
         const u16 maxTimer = mActor->mConst->getTable()->mBeeGravityReviveTime;
         const f32 t = static_cast< f32 >(mBeeGravityReviveTimer) / static_cast< f32 >(maxTimer);
         jumpAcceleration = ((1.0f - t) + (t * mActor->getConst().getTable()->mGravityAirWalk));
-        mBeeGravityReviveTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mBeeGravityReviveTimer--;
+            }
+        }
         jumpAcceleration *= clingScale;
     }
 
@@ -1372,12 +1391,18 @@ void Mario::procJump(bool atStart) {
             mActor->getConst().getTable()->mSlipUpSpdRatio + ((1.0f - wallRatio) * (1.0f - mActor->getConst().getTable()->mSlipUpSpdRatio));
         addVelocity(mJumpVec, wallScale);
 
-        mJumpVec += mActor->mGravityVec * jumpAcceleration * gravityScale * wallScale;
+        // Gravity each step: a tick adds its share (docs/fixed-tick.md).
+        Vec3f gravity(mActor->mGravityVec * jumpAcceleration * gravityScale * wallScale);
+        NebulaTick::scalePerTick(&gravity);
+        mJumpVec += gravity;
         moveWallSlide(1.0f);
     } else if ((mMovementStates.onGround) == 0) {
         addVelocity(mJumpVec);
 
-        mJumpVec += mActor->mGravityVec * jumpAcceleration * gravityScale;
+        // Gravity each step: a tick adds its share (docs/fixed-tick.md).
+        Vec3f gravity(mActor->mGravityVec * jumpAcceleration * gravityScale);
+        NebulaTick::scalePerTick(&gravity);
+        mJumpVec += gravity;
     }
 
     checkWallRising();
@@ -1432,7 +1457,11 @@ void Mario::procJump(bool atStart) {
         doAirWalk();
     }
 
-    mAirTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mAirTimer++;
+        }
+    }
     return;
 }
 
@@ -1658,7 +1687,9 @@ void Mario::procHipDrop() {
         }
 
         if (mZeroGravityTimer != 0) {
-            mZeroGravityTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mZeroGravityTimer--;
+            }
             return;
         }
 
@@ -1667,7 +1698,9 @@ void Mario::procHipDrop() {
     }
 
     if (mZeroGravityTimer != 0) {
-        mZeroGravityTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mZeroGravityTimer--;
+        }
         return;
     }
 
@@ -1775,11 +1808,15 @@ void Mario::procHipDrop() {
 
         mJumpVec.zero();
     } else {
-        mAirTimer++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mAirTimer++;
+        }
 
         if (MR::isNearZero(mActor->getLastMove())) {
-            mHipDropStillTimer++;
-            if (mHipDropStillTimer == 0xF) {
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mHipDropStillTimer++;
+            }
+            if (NebulaTick::isStepTick() && mHipDropStillTimer == 0xF) {  // the moment the timer reaches it (docs/fixed-tick.md)
                 stopAnimation(nullptr, "基本");
                 mMovementStates.jumping = false;
                 mMovementStates.hipDrop = false;
@@ -1895,7 +1932,9 @@ void Mario::doAirWalk() {
     }
 
     if (mAirControlInhibitTimer != 0) {
-        mAirControlInhibitTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mAirControlInhibitTimer--;
+        }
         if (mAirControlInhibitTimer == 0) {
             stopAnimation("坂すべり上向きうつぶせ", MarioIndexedAnime_SlideUpFaceDown);
             stopAnimation("坂すべり下向きあおむけ", MarioIndexedAnime_SlideDownFaceUp);
@@ -1967,7 +2006,9 @@ void Mario::doAirWalk() {
         if (!isRising() && mVerticalSpeed < mActor->getConst().getTable()->mLandTurnHeight && (mMovementStates.beeFly) == 0) {
             mMovementStates.turnStickNeutral = true;
         } else {
-            mBackJumpTimer++;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mBackJumpTimer++;
+            }
         }
 
         if (isAnimationRun("ターンジャンプ")) {
@@ -2137,7 +2178,9 @@ void Mario::procRocketBooster() {
         return;
     }
 
-    mTornadoBoostTimer--;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mTornadoBoostTimer--;
+    }
     mJumpVec += mRocketBoostVec;
     mRocketBoostVec.scale(mRocketBoostDecay);
 }
@@ -2629,7 +2672,9 @@ void Mario::startSlidingTask(u32 taskFlags, f32 speed, u16 frames) {
 
 bool Mario::taskOnSlide(u32) {
     addVelocity(mSlideVec);
-    mSlideTimer--;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mSlideTimer--;
+    }
     return mSlideTimer != 0;
 }
 

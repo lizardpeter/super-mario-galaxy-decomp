@@ -1,4 +1,5 @@
 #include "Game/Player/MarioFlow.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/Player/MarioConst.hpp"
 #include "Game/Util/MathUtil.hpp"
@@ -41,7 +42,9 @@ bool MarioFlow::start() {
 }
 
 bool MarioFlow::update() {
-    mTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mTimer++;
+    }
 
     switch (mStep) {
     case 0:
@@ -49,7 +52,7 @@ bool MarioFlow::update() {
 
         mVelocity += mActor->mGravityVec * mActor->getConst().getTable()->mGravityFlow;
 
-        if (mTimer == 20) {
+        if (NebulaTick::isStepTick() && mTimer == 20) {  // the moment the timer reaches it (docs/fixed-tick.md)
             changeAnimation("中ダメージ空中");
         }
 

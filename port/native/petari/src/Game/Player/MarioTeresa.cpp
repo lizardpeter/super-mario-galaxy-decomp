@@ -1,4 +1,5 @@
 #include "Game/Player/MarioTeresa.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Animation/XanimePlayer.hpp"
 #include "Game/Animation/XanimeResource.hpp"
 #include "Game/LiveActor/ModelManager.hpp"
@@ -184,7 +185,9 @@ void MarioTeresa::checkAccel() {
     }
 
     if (mAccelTimer) {
-        mAccelTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mAccelTimer--;
+        }
     }
 }
 
@@ -206,7 +209,9 @@ void MarioTeresa::checkGroundReflect() {
 
 void MarioTeresa::procNoControl() {
     if (mWallReflectTimer) {
-        mWallReflectTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mWallReflectTimer--;
+        }
         mPushTimer = 0;
         mVelocity.scale(mActor->getConst().getTable()->mTeresaWallReflectReduction);
     }
@@ -450,7 +455,9 @@ void MarioTeresa::checkWallCeilReflect() {
             player->mTeresaWallThroughTimer = 0;
         }
 
-        mReflectTimer++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mReflectTimer++;
+        }
         return;
     }
 
@@ -479,7 +486,9 @@ void MarioTeresa::procAirControl() {
         }
 
         if (mPushTimer) {
-            mPushTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mPushTimer--;
+            }
         }
     }
 }
@@ -628,7 +637,9 @@ void MarioActor::updateTeresaAnimation() {
             mTeresaAlpha += getConst().getTable()->mTeresaAlphaLevelInc;
         }
 
-        mMario->mTeresaWallThroughTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mMario->mTeresaWallThroughTimer--;
+        }
         if (!mMario->mTeresaWallThroughTimer) {
             playSound("テレサ現れる", -1);
         }
@@ -644,7 +655,9 @@ void MarioActor::updateTeresaAnimation() {
 
     MR::setBrkFrameAndStop(mTeresaModel, mTeresaAlpha);
     if (mTeresaBlinkTimer) {
-        mTeresaBlinkTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mTeresaBlinkTimer--;
+        }
         if (!mTeresaBlinkTimer) {
             mTeresaBlinkTimer = MR::getRandom(90, 240);
             MR::startBtp(mTeresaModel, "blink");
@@ -688,7 +701,9 @@ void MarioTeresa::doTeresaReflection(const Vec3f& rNormal, bool effect) {
     Mario* player = getPlayer();
     player->mTeresaWallThroughTimer = 0;
     mActor->mSpinIntervalTimer = 5;
-    mReflectTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mReflectTimer++;
+    }
 }
 
 XanimeGroupInfo teresaAnimeTable[] = {

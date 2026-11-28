@@ -1,4 +1,5 @@
 #include "Game/Player/Mario.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/Player/MarioCrush.hpp"
 #include "Game/Player/MarioState.hpp"
@@ -69,7 +70,9 @@ bool MarioCrush::start() {
 
 bool MarioCrush::update() {
     if (mTimer != 0) {
-        mTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mTimer--;
+        }
     }
 
     if (mTimer == 0) {

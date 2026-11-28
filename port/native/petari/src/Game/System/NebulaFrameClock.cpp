@@ -66,6 +66,16 @@ namespace NebulaFrameClock {
         return cStepsPerSecond * tickMultiplier();
     }
 
+    static u32 sTickCount = 0;
+
+    void beginTick() {
+        sTickCount++;
+    }
+
+    u32 tickCount() {
+        return sTickCount;
+    }
+
     u32 count() {
         return sFrames;
     }

@@ -1,4 +1,5 @@
 #include "Game/Player/MarioFpView.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Enemy/KarikariDirector.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/Util/CameraUtil.hpp"
@@ -158,7 +159,7 @@ bool MarioFpView::update() {
         mIsActive = false;
     }
 
-    if (mDelay != 0 && --mDelay == 0) {
+    if (mDelay != 0 && NebulaTick::isStepTick() && --mDelay == 0) {
         return false;
     }
 

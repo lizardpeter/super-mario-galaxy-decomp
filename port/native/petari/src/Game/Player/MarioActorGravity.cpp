@@ -1,4 +1,5 @@
 #include "Game/LiveActor/HitSensor.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Map/HitInfo.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/Player/MarioConst.hpp"
@@ -296,7 +297,9 @@ void MarioActor::updateGravityVec(bool reset, bool usePosition) {
     }
 
     if (mGravityBlendTimer) {
-        mGravityBlendTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mGravityBlendTimer--;
+        }
         f32 rate = static_cast< f32 >(mGravityBlendTimer) / 15.0f;
         mBinderOffset = mBinderOffset * (1.0f - rate) + oldOffset * rate;
         mMario->mActionStates.gravityTurned = true;
@@ -312,7 +315,9 @@ void MarioActor::updateGravityVec(bool reset, bool usePosition) {
             mPrevHeadVec = mMario->mHeadVec;
         }
 
-        mGravityJumpTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mGravityJumpTimer--;
+        }
     }
 }
 

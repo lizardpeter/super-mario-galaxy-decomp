@@ -1,4 +1,5 @@
 #include "Game/Player/MarioDamage.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Enemy/KarikariDirector.hpp"
 #include "Game/Map/CollisionCode.hpp"
 #include "Game/Map/HitInfo.hpp"
@@ -99,27 +100,37 @@ bool Mario::damageLarge(const Vec3f& rDirection) {
 void Mario::decDamageAfterTimer() {
     MarioDamage* damage = mDamage;
     if (damage->mAfterTimer) {
-        damage->mAfterTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            damage->mAfterTimer--;
+        }
     }
 
     MarioFaint* faint = mFaint;
     if (faint->mAfterTimer) {
-        faint->mAfterTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            faint->mAfterTimer--;
+        }
     }
 
     MarioParalyze* paralyze = mParalyze;
     if (paralyze->mAfterTimer) {
-        paralyze->mAfterTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            paralyze->mAfterTimer--;
+        }
     }
 
     MarioFreeze* freeze = mFreeze;
     if (freeze->mAfterTimer) {
-        freeze->mAfterTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            freeze->mAfterTimer--;
+        }
     }
 
     mFireDamage->decAfterTimer();
     if (mDamageAfterTimer) {
-        mDamageAfterTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mDamageAfterTimer--;
+        }
     }
 }
 
@@ -518,7 +529,9 @@ void MarioDamage::stopHead(const Vec3f& rNormal) {
 }
 
 bool MarioDamage::update() {
-    mTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mTimer++;
+    }
     if (mActor->mInDemo) {
         return true;
     }
@@ -598,7 +611,7 @@ bool MarioDamage::update() {
             break;
         }
 
-        if (mTimer == 40) {
+        if (NebulaTick::isStepTick() && mTimer == 40) {  // the moment the timer reaches it (docs/fixed-tick.md)
             if (!mActor->mHealth) {
                 mActor->forceGameOver();
             } else {
@@ -641,7 +654,9 @@ MarioFireDamage::MarioFireDamage(MarioActor* pActor) : MarioState(pActor, MarioS
 
 void MarioFireDamage::decAfterTimer() {
     if (mAfterTimer && !isStatusActiveID(MarioStatus_FireDance) && !isStatusActiveID(MarioStatus_FireRun)) {
-        mAfterTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mAfterTimer--;
+        }
     }
 }
 
@@ -681,7 +696,9 @@ bool MarioAbyssDamage::update() {
         break;
     case 1:
         if (mTimer) {
-            mTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mTimer--;
+            }
         }
 
         if (!mTimer) {
@@ -760,7 +777,9 @@ bool MarioFireRun::update() {
                 addVelocity(getFrontVec() * 5.0f);
             }
         } else if (mTimer) {
-            mTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mTimer--;
+            }
         } else {
             mStep++;
             mTimer = mActor->getConst().getTable()->mFireRunTimer2;
@@ -782,7 +801,9 @@ bool MarioFireRun::update() {
 
         addVelocity(getFrontVec() * mActor->getConst().getTable()->mFireRunSpeed);
         if (mTimer) {
-            mTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mTimer--;
+            }
         }
 
         if (!mTimer) {
@@ -811,7 +832,9 @@ bool MarioFireRun::update() {
             }
 
             if (mTimer) {
-                mTimer--;
+                if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                    mTimer--;
+                }
             }
 
             break;
@@ -826,7 +849,9 @@ bool MarioFireRun::update() {
 
         if (mActor->isEnableNerveChange()) {
             if (mTimer) {
-                mTimer--;
+                if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                    mTimer--;
+                }
             }
 
             if (!mTimer) {
@@ -1137,7 +1162,9 @@ bool MarioFireDance::update() {
 
     if (getStickP() != 0.0f) {
         if (mTurnLockTimer) {
-            mTurnLockTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mTurnLockTimer--;
+            }
         } else {
             const Vec3f& padDir = getWorldPadDir();
             getPlayer()->setFrontVecKeepUp(padDir, mActor->getConst().getTable()->mFireDanceTurnRatio);
@@ -1180,7 +1207,9 @@ void Mario::checkKarikariDamage() {
     }
 
     if (mHitStates.karikariClinging && mKarikariTimer) {
-        mKarikariTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mKarikariTimer--;
+        }
         if (!mKarikariTimer) {
             if (mActor->mHealth == 1) {
                 faint(mHeadVec);
@@ -1236,7 +1265,9 @@ bool MarioDarkDamage::update() {
         break;
     case 1:
         if (mTimer) {
-            mTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mTimer--;
+            }
         }
 
         if (!mTimer) {

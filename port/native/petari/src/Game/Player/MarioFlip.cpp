@@ -1,4 +1,5 @@
 #include "Game/Player/MarioFlip.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/Mario.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/Player/MarioConst.hpp"
@@ -70,7 +71,9 @@ bool MarioFlip::update() {
         changeAnimationNonStop("はねとばされ");
     }
 
-    mTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mTimer++;
+    }
     Vec3f velocity(mVelocity);
     Vec3f direction(mVelocity);
     MR::normalizeOrZero(&direction);
@@ -95,7 +98,7 @@ bool MarioFlip::update() {
         playSound("はねとばされ");
         addVelocity(velocity);
         mVelocity.scale(mActor->mConst->getTable()->mFlipFriction1);
-        if (mTimer == mActor->mConst->getTable()->mFlipTimer1) {
+        if (NebulaTick::isStepTick() && mTimer == mActor->mConst->getTable()->mFlipTimer1) {  // the moment the timer reaches it (docs/fixed-tick.md)
             mStep++;
         }
 
@@ -110,7 +113,7 @@ bool MarioFlip::update() {
 
         addVelocity(velocity);
         mVelocity.scale(mActor->mConst->getTable()->mFlipFriction2);
-        if (mTimer == mActor->getConst().getTable()->mFlipTimer1 + mActor->mConst->getTable()->mFlipTimer2) {
+        if (NebulaTick::isStepTick() && mTimer == mActor->getConst().getTable()->mFlipTimer1 + mActor->mConst->getTable()->mFlipTimer2) {  // the moment the timer reaches it (docs/fixed-tick.md)
             mStep++;
         }
 

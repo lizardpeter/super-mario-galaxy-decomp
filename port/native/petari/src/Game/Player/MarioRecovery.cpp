@@ -1,4 +1,5 @@
 #include "Game/Player/MarioRecovery.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/Mario.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/Util/CameraUtil.hpp"
@@ -127,7 +128,9 @@ void MarioRecovery::updateJump() {
         mArcAngle += mArcStep;
     }
     if (mJumpTimer) {
-        mJumpTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mJumpTimer--;
+        }
     }
     f32 radius = mArcRadius;
     if (radius < 300.0f) {
@@ -212,13 +215,17 @@ bool MarioRecovery::update() {
         playSound("引き戻し浮遊", volume);
         getPlayer()->setFrontVecKeepUp(mJumpFront, 0.1f);
         if (mTurnTimer) {
-            mTurnTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mTurnTimer--;
+            }
             if (!mTurnTimer) {
                 mActor->mBindOn = true;
             }
         }
         if (mTimer) {
-            mTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mTimer--;
+            }
         }
         if (!mTimer || (mTargetPos - getTrans()).length() < 20.0f) {
             addTrans(mTargetPos - getTrans());
@@ -257,7 +264,9 @@ bool MarioRecovery::update() {
         return false;
     case 3:
         if (mTimer) {
-            mTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mTimer--;
+            }
         }
         if (!mTimer) {
             mStep = 0;

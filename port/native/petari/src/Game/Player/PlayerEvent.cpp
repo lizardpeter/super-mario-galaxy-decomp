@@ -1,4 +1,5 @@
 #include "Game/Player/PlayerEvent.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/PlayerEventAbyss.hpp"
 #include "Game/Player/PlayerEventDown.hpp"
 #include "Game/Player/PlayerEventFireDown.hpp"
@@ -36,7 +37,9 @@ void EventSequencer::movement() {
         mSequence = nullptr;
     }
 
-    mSequenceFrame++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mSequenceFrame++;
+    }
 }
 
 void EventSequencer::startEvent(const char* pName) {

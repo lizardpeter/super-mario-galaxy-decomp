@@ -1,4 +1,5 @@
 #include "Game/Player/MarioActor.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/MarioAnimator.hpp"
 #include "Game/System/ResourceHolder.hpp"
 #include "Game/Util/LiveActorUtil.hpp"
@@ -96,7 +97,9 @@ void MarioActor::updateBlink() {
     }
 
     if (mBlinkTimer != 0) {
-        mBlinkTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mBlinkTimer--;
+        }
     }
 
     if (mBlinkTimer == 0) {

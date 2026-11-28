@@ -13,6 +13,13 @@ namespace NebulaTick {
         return static_cast< s32 >(NebulaFrameClock::tickMultiplier());
     }
 
+    // This tick begins an authored step (one tick in k; every tick at k = 1). A hand-kept timer that counts authored
+    // steps advances on these ticks only, so all its arithmetic stays as written.
+    inline bool isStepTick() {
+        const s32 k = multiplier();
+        return k == 1 || NebulaFrameClock::tickCount() % static_cast< u32 >(k) == 0;
+    }
+
     // The authored step a tick count falls in (rounded down, also below 0: tick -1, a new nerve, is step -1).
     inline s32 stepOfTick(s32 tick) {
         const s32 k = multiplier();
@@ -56,6 +63,23 @@ namespace NebulaTick {
         if (k != 1) {
             pVec->scale(1.0f / static_cast< f32 >(k));
         }
+    }
+
+    // The reverse: what a tick moved, as the amount per authored step it is part of (x k), to compare with a velocity
+    // or a per-step figure. Unchanged at k = 1.
+    template < class V >
+    inline void scalePerStep(V* pVec) {
+        const s32 k = multiplier();
+        if (k != 1) {
+            pVec->scale(static_cast< f32 >(k));
+        }
+    }
+
+    // A fraction of the way to a target taken every authored step (a blend toward it), for one tick:
+    // 1 - (1 - f)^(1/k), so k ticks cover what one step did. Exactly f at k = 1.
+    inline f32 approachPerTick(f32 fraction) {
+        const s32 k = multiplier();
+        return k == 1 ? fraction : 1.0f - powf(1.0f - fraction, 1.0f / static_cast< f32 >(k));
     }
 
     // A factor applied every authored step (friction v *= f, a decay), for one tick: f^(1/k), so k ticks apply f once.

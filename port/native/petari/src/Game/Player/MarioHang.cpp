@@ -1,4 +1,5 @@
 #include "Game/Player/MarioHang.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Map/HitInfo.hpp"
 #include "Game/Player/Mario.hpp"
 #include "Game/Player/MarioActor.hpp"
@@ -532,9 +533,13 @@ bool MarioHang::update() {
     NebulaMtxMultVecSR(matrix.toMtxPtr(), &mLocalNormal, &normal);
     getPlayer()->setFrontVecKeepUp(-normal);
     mWallNormal = normal;
-    mTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mTimer++;
+    }
     if (mSlipUpTimer) {
-        mSlipUpTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mSlipUpTimer--;
+        }
         if (!mSlipUpTimer) {
             mSlipUp = 1;
         } else {
@@ -686,7 +691,7 @@ bool MarioHang::update() {
         mTimer = 0;
     }
 
-    if (!mClimbStep && mTimer == 2) {
+    if (NebulaTick::isStepTick() && !mClimbStep && mTimer == 2) {  // the moment the timer reaches it (docs/fixed-tick.md)
         playSound("声崖つかまり");
     }
 

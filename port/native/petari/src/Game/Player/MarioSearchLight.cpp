@@ -1,4 +1,5 @@
 #include "Game/Player/MarioSearchLight.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Render/TypedDraw.hpp"
 #include "Game/Render/Material.hpp"
 #include "Game/Render/FrameList.hpp"
@@ -82,7 +83,9 @@ void MarioSearchLight::updateHitSensor(HitSensor* pSensor) {
     }
 
     if (mHitTimer != 0) {
-        mHitTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mHitTimer--;
+        }
     }
 
     if (mHitTimer == 0) {
@@ -190,7 +193,9 @@ void MarioActor::calcViewSearchLight() {
         }
 
         MR::loadViewMtx();
-        mSearchLightTimer++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mSearchLightTimer++;
+        }
     } else {
         mSearchLightTimer = 0;
     }

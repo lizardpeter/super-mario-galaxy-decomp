@@ -1,4 +1,5 @@
 #include "Game/Animation/XanimeCore.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/LiveActor/HitSensor.hpp"
 #include "Game/Map/HitInfo.hpp"
 #include "Game/MapObj/CollectCounter.hpp"
@@ -289,7 +290,9 @@ void MarioActor::updateSpecialModeAnimation() {
         break;
     }
     if (mMudWalkTimer) {
-        mMudWalkTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mMudWalkTimer--;
+        }
         if (!mMudWalkTimer && mMario->mMovementStates.onGround && mMarioAnim->isAnimationStop()) {
             mMarioAnim->mXanimePlayer->changeTrackAnimation(0, "鈍行");
             mMarioAnim->mXanimePlayer->changeTrackAnimation(1, "歩行");
@@ -430,7 +433,9 @@ void MarioActor::updateThrowVector() {
         if (!getDrawStates().homingLockOn) {
             if (!mThrowVecTimer)
                 mThrowProbePos = mCenterPos;
-            mThrowVecTimer++;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mThrowVecTimer++;
+            }
             Vec3f direction = mTakeCandidate->mPosition - mThrowProbePos;
             if (direction.length() <= 40.0f + mTakeCandidate->getRadius()) {
                 mThrowProbePos = mTakeCandidate->mPosition;
@@ -451,7 +456,9 @@ void MarioActor::updateThrowVector() {
         }
     } else if (!getDrawStates().homingLockOn) {
         if (mThrowVecTimer)
-            mThrowVecTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mThrowVecTimer--;
+            }
         if (!mThrowVecTimer)
             mThrowTarget = nullptr;
     }

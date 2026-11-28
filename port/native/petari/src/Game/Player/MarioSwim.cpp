@@ -1,4 +1,5 @@
 #include "Game/Player/MarioSwim.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/AreaObj/WaterArea.hpp"
 #include "Game/LiveActor/HitSensor.hpp"
 #include "Game/Map/HitInfo.hpp"
@@ -508,7 +509,9 @@ f32 MarioSwim::getSurface() const {
 
 bool MarioSwim::update() {
     bool zSinkStarted = false;
-    mStateTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mStateTimer++;
+    }
     if (mSlideOut) {
         mNextAction = EXIT_ACTION_SLIDE;
         return false;
@@ -560,7 +563,9 @@ bool MarioSwim::update() {
     mUpVec = -getPlayer()->getAirGravityVec();
     f32 fTmp = getSurface() - 30.0f;
     if (mWallStickTimer != 0) {
-        mWallStickTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mWallStickTimer--;
+        }
     }
 
     if (mIsOnSurface || (mIsSwimmingAtSurface && checkTrgA())) {
@@ -586,7 +591,9 @@ bool MarioSwim::update() {
 
                 if (checkLvlA()) {
                     if (mPaddleReleased && (!isAnimationRun("水上一掻き") || !mSurfacePaddleHoldTimer)) {
-                        mSurfacePaddleHoldTimer++;
+                        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                            mSurfacePaddleHoldTimer++;
+                        }
                     }
 
                     if ((mWallStickTimer != 0 || mJetTimer != 0 || getPlayer()->mMovementStates.frontWall || getPlayer()->mMovementStates.frontWallGlancing) &&
@@ -720,12 +727,12 @@ bool MarioSwim::update() {
 
     if (mFloorContactTimer != 0) {
         playSound("水底接触");
-        if (--mFloorContactTimer == 0) {
+        if (NebulaTick::isStepTick() && --mFloorContactTimer == 0) {
             stopEffect("水底接触");
         }
     }
 
-    if (mZSinkTimer != 0 && --mZSinkTimer == 0) {
+    if (mZSinkTimer != 0 && NebulaTick::isStepTick() && --mZSinkTimer == 0) {
         zSinkStarted = true;
         mVerticalAngle = mActor->getConst().getTable()->mZsinkAngleX;
         mActionLockTimer = mActor->getConst().getTable()->mZsinkMoveTimer;
@@ -740,7 +747,9 @@ bool MarioSwim::update() {
     }
 
     if (mSurfaceStickTimer != 0) {
-        mSurfaceStickTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mSurfaceStickTimer--;
+        }
     } else {
         f32 pitchRate = slowRatio;
         if (mIsOnSurface && !mZSinkTimer) {
@@ -844,7 +853,9 @@ bool MarioSwim::update() {
             bool& worthlesser = worthless;
             funReferenceTime(worthlesser);
             if (!mIsSwimmingAtSurface && mKnockbackTimer == 0 && mWaterDepth < -400.0f) {
-                mIdleWaitTimer++;
+                if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                    mIdleWaitTimer++;
+                }
                 if (MR::getRandom() < 0.03f) {
                     playSound("水中ウエイト");
                 }
@@ -1045,11 +1056,15 @@ bool MarioSwim::update() {
     u16 sinkFrames = mSinkTimer;
     if (sinkFrames) {
         addVelocity(getGravityVec(), 0.25f * sinkFrames);
-        mSinkTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mSinkTimer--;
+        }
     }
 
     if (mJumpDiveTimer != 0) {
-        mJumpDiveTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mJumpDiveTimer--;
+        }
     }
 
     if (!mIsOnSurface && !mActionLockTimer && mJetTimer == 0) {
@@ -1078,7 +1093,9 @@ bool MarioSwim::update() {
     }
 
     if (mKnockbackTimer != 0) {
-        mKnockbackTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mKnockbackTimer--;
+        }
         addVelocity(mKnockbackVel);
         if (mKnockbackTimer < 0x78) {
             mKnockbackVel.mult(0.98f);
@@ -1127,15 +1144,21 @@ bool MarioSwim::update() {
     decideEffect(false);
 
     if (mActionLockTimer != 0) {
-        mActionLockTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mActionLockTimer--;
+        }
     }
 
     if (mSwimYAccTimer != 0) {
-        mSwimYAccTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mSwimYAccTimer--;
+        }
     }
 
     if (mWaterWallTimer != 0) {
-        mWaterWallTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mWaterWallTimer--;
+        }
     }
 
     updateTilt();
@@ -1217,7 +1240,9 @@ void MarioSwim::procBuoyancy() {
         }
 
         if (mBuoyancyDelayTimer != 0) {
-            mBuoyancyDelayTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mBuoyancyDelayTimer--;
+            }
         } else {
             f32 ratio = 1.0f;
             mBuoyancySpeed += (accelerationScale * (ratio * mActor->getConst().getTable()->mSwimUpAcc));
@@ -1273,7 +1298,9 @@ void MarioSwim::flowOnWave(f32 unused) {
         }
     }
 
-    mWaveFlowTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mWaveFlowTimer++;
+    }
 }
 
 void MarioSwim::decideVelocity() {
@@ -1417,7 +1444,9 @@ void MarioSwim::decideVelocity() {
             mForwardSpeed += (minRatio + speedRatio * (1.0f - minRatio)) * (acc * table->mSwimAccRatio);
         }
 
-        mDashTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mDashTimer--;
+        }
         bool canClamp = isSpinning();
 
         if (canClamp) {
@@ -2057,7 +2086,9 @@ void MarioSwim::spin() {
     }
 
     if (mSpinTimer != 0) {
-        mSpinTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mSpinTimer--;
+        }
         mForwardSpeed = 0.95f * mForwardSpeed;
         if (mSpinTimer == 0) {
             startSpinDash();
@@ -2065,7 +2096,9 @@ void MarioSwim::spin() {
     }
 
     if (mSpinDashTimer != 0) {
-        mSpinDashTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mSpinDashTimer--;
+        }
     }
 
     if (!mActor->isRequestSpin()) {
@@ -2162,7 +2195,9 @@ void MarioSwim::jet() {
     }
 
     if (mJetCooldownTimer != 0) {
-        mJetCooldownTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mJetCooldownTimer--;
+        }
     }
 
     if (mJetTimer != 0) {
@@ -2198,14 +2233,16 @@ void MarioSwim::jet() {
             }
         }
 
-        if (mJetTimer == 1) {
+        if (NebulaTick::isStepTick() && mJetTimer == 1) {  // the moment the timer reaches it (docs/fixed-tick.md)
             if (checkLvlZ()) {
                 MR::emitEffect(mActor->getCarrySensor()->mHost, "BrakeLamp");
                 getPlayer()->mHitStates.jet = 1;
             }
         }
 
-        mJetTimer++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mJetTimer++;
+        }
 
         if (checkLvlZ()) {
             if (checkTrgZ() || mStateTimer < 2) {
@@ -2957,7 +2994,9 @@ void MarioSwim::updateLifeByTime() {
             if (!mColdWaterDamageInterval) {
                 mColdWaterDamageInterval = 120;
             } else {
-                mColdWaterDamageInterval--;
+                if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                    mColdWaterDamageInterval--;
+                }
                 if (mColdWaterDamageInterval == 0) {
                     doDecLifeByCold();
                     mColdWaterDamageInterval = 120;
@@ -2985,12 +3024,16 @@ void MarioSwim::updateLifeByTime() {
         } else {
             if (mOxygen) {
                 if (mOxygenDecreaseDelay) {
-                    mOxygenDecreaseDelay--;
+                    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                        mOxygenDecreaseDelay--;
+                    }
                 } else {
                     decOxygen(1);
                 }
             } else {
-                mDrownTimer++;
+                if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                    mDrownTimer++;
+                }
                 u32 damageInterval = mActor->getConst().getTable()->mWaterDecInterval;
                 if (mDrownTimer >= damageInterval) {
                     doDecLifeByCold();
@@ -3048,7 +3091,9 @@ bool MarioSwim::passRing(const HitSensor* pSensor) {
 f32 MarioSwim::calcRingAcc() {
     if (mRingDashTimer != 0) {
         if (mRingDashChargeTimer != 0) {
-            mRingDashChargeTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mRingDashChargeTimer--;
+            }
 
             if (mRingDashChargeTimer == 1) {
                 MarioActor* actor = mActor;
@@ -3085,7 +3130,9 @@ f32 MarioSwim::calcRingAcc() {
                 result = (1.0f - ratio) + (mRingDashSpeedScale * ratio);
             }
 
-            mRingDashTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mRingDashTimer--;
+            }
             return result;
         }
     } else {
@@ -3180,7 +3227,9 @@ void MarioSwim::updateOxygenWatch() {
     }
 
     if (mOxygenWarningTimer != 0) {
-        mOxygenWarningTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mOxygenWarningTimer--;
+        }
     }
 }
 

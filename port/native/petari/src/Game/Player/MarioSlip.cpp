@@ -1,4 +1,5 @@
 #include "Game/Map/HitInfo.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/Mario.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/Player/MarioConst.hpp"
@@ -176,7 +177,9 @@ void Mario::slopeMove() {
             blendRate *= 1.0f - (mSlipPower / 10.0f);
 
             if (mDrawStates.slopeRunUp) {
-                mSlopeDashTimer++;
+                if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                    mSlopeDashTimer++;
+                }
 
                 if (mSlopeDashTimer > getActor()->getConst().getTable()->mSlopeDashAccelTime) {
                     mSlopeDashTimer = getActor()->getConst().getTable()->mSlopeDashAccelTime;

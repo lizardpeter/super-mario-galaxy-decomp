@@ -1,4 +1,5 @@
 #include "Game/Player/MarioActor.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/MarioFreeze.hpp"
 
 bool Mario::doFreeze() {
@@ -72,7 +73,9 @@ bool MarioFreeze::start() {
 
 bool MarioFreeze::update() {
     if (mFreezeTimer != 0) {
-        mFreezeTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mFreezeTimer--;
+        }
 
         if (mThawing != 0) {
             if (getPlayer()->getMovementStates().onGround) {

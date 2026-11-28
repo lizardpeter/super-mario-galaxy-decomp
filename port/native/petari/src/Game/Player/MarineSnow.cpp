@@ -1,4 +1,5 @@
 #include "Game/Player/MarineSnow.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Render/TypedDraw.hpp"
 #include "Game/Render/FrameList.hpp"
 #include "Game/Render/TypedDraw.hpp"
@@ -46,7 +47,9 @@ MarineSnow::MarineSnow() : mParticleCount(16), mParticlePositions(new Vec3f[mPar
 
 void MarineSnow::view() {
     if (mFadeStep < 60) {
-        mFadeStep++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mFadeStep++;
+        }
     }
 }
 

@@ -196,6 +196,7 @@ void GameSystem::frameLoop() {
     // parts ran once in update(). None once the game holds the scene itself (it decided so in the first update), a scene
     // change or reset is asked, or a movie or the skip began.
     for (u32 step = 1; step < worldSteps && luma::time::canStepAgain(); step++) {
+        NebulaFrameClock::beginTick();
         mObjHolder->update();
         updateNerve();
         calcAnim();
@@ -261,6 +262,8 @@ void GameSystem::draw() {
 }
 
 void GameSystem::update() {
+    // A tick of the world (docs/fixed-tick.md).
+    NebulaFrameClock::beginTick();
     SingletonHolder< GameSystemRestartProcess >::get()->movement();
     mSceneController->checkRequestAndChangeScene();
     mObjHolder->update();

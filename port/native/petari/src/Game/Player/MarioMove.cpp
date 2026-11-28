@@ -1,4 +1,5 @@
 #include "Game/LiveActor/HitSensor.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Map/CollisionCode.hpp"
 #include "Game/Map/HitInfo.hpp"
 #include "Game/Player/Mario.hpp"
@@ -62,7 +63,9 @@ void Mario::mainMove() {
 
     if (!isRequestJump) {
         if (mJump2PDelayTimer != 0) {
-            mJump2PDelayTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mJump2PDelayTimer--;
+            }
             if (mJump2PDelayTimer == 0) {
                 isRequestJump = true;
                 mHitStates.jump2PDelayed = true;
@@ -86,7 +89,9 @@ void Mario::mainMove() {
     }
 
     if (mDashChanceTimer != 0) {
-        mDashChanceTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mDashChanceTimer--;
+        }
         if (startJump && checkSquat(false)) {
             if (mStickPos.z >= 0.5f) {
                 startJump = false;
@@ -123,7 +128,9 @@ void Mario::mainMove() {
 
     if (!mMovementStates.onGround) {
         if (mDropWaitTimer != 0 && !mMovementStates.slopeSlide && MR::isNearZero(mSlopeMoveVec)) {
-            mDropWaitTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mDropWaitTimer--;
+            }
         } else if (!mActor->mInDemo) {
             tryDrop();
             beforeJumping2D();
@@ -139,7 +146,9 @@ void Mario::mainMove() {
     }
 
     if (mMoveLockTimer != 0) {
-        mMoveLockTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mMoveLockTimer--;
+        }
         mActionStates.zeroStickNextFrame = true;
         return;
     }
@@ -165,7 +174,9 @@ void Mario::mainMove() {
         if (mWeakStickIgnoreTimer != 0) {
             if (mStickPos.z < 0.75f) {
                 stickTaken = false;
-                mWeakStickIgnoreTimer--;
+                if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                    mWeakStickIgnoreTimer--;
+                }
                 mStickPos.set(0.0f);
             } else {
                 mWeakStickIgnoreTimer = 0;
@@ -256,7 +267,9 @@ void Mario::mainMove() {
         mWalkSpeed > mActor->getConst().getTable()->mSlipSpeed && mPrevStickPower > mStickPos.z && !mDrawStates.moveDirKept) {
         recordTurnSlipAngle();
     } else if (mTurnReadyTimer != 0) {
-        mTurnReadyTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mTurnReadyTimer--;
+        }
     }
 
     if (mMovementStates.tornado || mMovementStates.onIce) {
@@ -323,7 +336,9 @@ void Mario::mainMove() {
             startPadVib(2);
         }
 
-        mTurnSlipTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mTurnSlipTimer--;
+        }
 
         if (!mMovementStates.onSkatableFloor) {
             mWalkSpeed = 0.0f;
@@ -452,7 +467,9 @@ void Mario::mainMove() {
                     mWeakTurnTimer = 0;
                 }
             } else if (mWeakTurnTimer < mActor->getConst().getTable()->mWeakTurnTime) {
-                mWeakTurnTimer++;
+                if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                    mWeakTurnTimer++;
+                }
             }
 
             mTurnCross = cross3;
@@ -468,7 +485,9 @@ void Mario::mainMove() {
             turnAngleSpeed *= MR::sqrt(weakTurnRatio);
         } else {
             if (mWeakTurnTimer != 0) {
-                mWeakTurnTimer--;
+                if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                    mWeakTurnTimer--;
+                }
             }
 
             if (mWeakTurnTimer == 0) {
@@ -517,11 +536,12 @@ void Mario::mainMove() {
                 f32 diffAngleAbs = MR::diffAngleAbs(mFrontVec, mMoveDirOnShadow);
 
                 if (diffAngleAbs > 0.0f) {
-                    f32 blend = turnAngleSpeed / diffAngleAbs;
+                    // The turn is an angle per authored step: a tick turns its share (docs/fixed-tick.md).
+                    f32 blend = NebulaTick::perTick(turnAngleSpeed) / diffAngleAbs;
                     MR::clamp01(&blend);
 
-                    if (mActor->isBeeWallWalk() != false && blend > 0.1f) {
-                        blend = 0.1f;
+                    if (mActor->isBeeWallWalk() != false && blend > NebulaTick::approachPerTick(0.1f)) {
+                        blend = NebulaTick::approachPerTick(0.1f);
                     }
 
                     if (getPlayer()->mActionStates.heavySteeringTurn) {
@@ -539,12 +559,12 @@ void Mario::mainMove() {
                         f32 reverseRatio = 1.0f - ((MR::pi() - diffAngleAbs) / MR::pi());
                         MR::clamp01(&reverseRatio);
 
-                        mWalkSpeed *= 1.0f - 0.1f * reverseRatio;
+                        mWalkSpeed *= NebulaTick::decayPerTick(1.0f - 0.1f * reverseRatio);
                     }
 
                     if (!MR::vecBlendSphere(mFrontVec, mMoveDirOnShadow, &vec2, blend)) {
                         mWeakTurnTimer = 0;
-                        MR::vecRotAxis(mFrontOnShadow, mMoveDirOnShadow, mHeadVec, &vec2, 22.5f * MR::pi() / 180.0f);
+                        MR::vecRotAxis(mFrontOnShadow, mMoveDirOnShadow, mHeadVec, &vec2, NebulaTick::perTick(22.5f * MR::pi() / 180.0f));
                     }
 
                     if (diffAngleAbs > 2.5f && mWeakTurnTimer == mActor->getConst().getTable()->mWeakTurnTime && !mDrawStates.moveDirKept) {
@@ -573,8 +593,8 @@ void Mario::mainMove() {
     } else {
         if (mTurnSlipTimer == 0) {
             Vec3f blendSphere;
-            if (!MR::vecBlendSphere(mFrontOnShadow, mMoveDirOnShadow, &blendSphere, turnAngleSpeed)) {
-                MR::vecRotAxis(mFrontOnShadow, mMoveDirOnShadow, mHeadVec, &blendSphere, 22.5f * MR::pi() / 180.0f);
+            if (!MR::vecBlendSphere(mFrontOnShadow, mMoveDirOnShadow, &blendSphere, NebulaTick::approachPerTick(turnAngleSpeed))) {
+                MR::vecRotAxis(mFrontOnShadow, mMoveDirOnShadow, mHeadVec, &blendSphere, NebulaTick::perTick(22.5f * MR::pi() / 180.0f));
             }
 
             if (!keepFront) {
@@ -817,7 +837,9 @@ f32 Mario::decideInertia(f32 speed) {
     }
 
     if (mReflectSlipTimer) {
-        mReflectSlipTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mReflectSlipTimer--;
+        }
         inertia = mActor->getConst().getTable()->mInertiaReflectSlip;
     }
 
@@ -827,7 +849,9 @@ f32 Mario::decideInertia(f32 speed) {
     }
 
     if (mStartSpinTimer) {
-        mStartSpinTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mStartSpinTimer--;
+        }
         inertia = mActor->getConst().getTable()->mInertiaStartSpin;
     }
 
@@ -940,7 +964,9 @@ bool Mario::retainMoveDir(f32 stickX, f32 stickY, Vec3f* pMoveDir) {
             mMoveDirRetainTimer = 0;
         } else {
             if (mMoveDirRetainTimer) {
-                mMoveDirRetainTimer--;
+                if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                    mMoveDirRetainTimer--;
+                }
             }
 
             mRetainGroundNorm = mGroundNorm;

@@ -1,4 +1,5 @@
 #include "Game/Player/MarioSlider.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Enemy/KarikariDirector.hpp"
 #include "Game/Map/HitInfo.hpp"
 #include "Game/Player/Mario.hpp"
@@ -125,7 +126,9 @@ bool MarioSlider::update() {
             }
         }
 
-        mAirTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mAirTimer--;
+        }
         if (mAirTimer == 0) {
             getPlayer()->tryDrop();
             getPlayer()->mJumpVec = mActor->getLastMove();

@@ -1,4 +1,5 @@
 #include "Game/Player/MarioSkate.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Map/CollisionCode.hpp"
 #include "Game/Player/Mario.hpp"
 #include "Game/Player/MarioActor.hpp"
@@ -192,7 +193,9 @@ bool MarioSkate::update() {
     if (mActor->mPunchSensorOn) {
         mStrideTimer = 15;
     } else {
-        mStrideTimer++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mStrideTimer++;
+        }
     }
 
     u32 interval = 30;

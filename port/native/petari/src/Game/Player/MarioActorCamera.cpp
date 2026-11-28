@@ -1,4 +1,5 @@
 #include "Game/LiveActor/HitSensor.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Map/HitInfo.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/Player/MarioConst.hpp"
@@ -116,10 +117,14 @@ void MarioActor::updateTransForCamera() {
 
     if (mMario->isSwimming() && mMario->mSwim->isOnWaterSurface()) {
         if (mCameraLiftTimer < 100) {
-            mCameraLiftTimer++;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mCameraLiftTimer++;
+            }
         }
     } else if (mCameraLiftTimer != 0) {
-        mCameraLiftTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mCameraLiftTimer--;
+        }
     }
 
     mCameraTrans += mMario->mHeadVec * mCameraLiftTimer;
@@ -136,7 +141,9 @@ void MarioActor::updateForCamera() {
     }
 
     if (mCameraUpTimer != 0) {
-        mCameraUpTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mCameraUpTimer--;
+        }
 
         if (!MR::vecBlendSphere(mUpVec, mCameraUpTarget, &mUpVec, 1.0f - static_cast< f32 >(mCameraUpTimer) / mConst->getTable()->mCameraHeadRotationTimer)) {
             mUpVec = mCameraUpTarget;

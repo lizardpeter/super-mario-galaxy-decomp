@@ -1,4 +1,5 @@
 #include "Game/AreaObj/CubeCamera.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/LiveActor/Binder.hpp"
 #include "Game/LiveActor/HitSensor.hpp"
 #include "Game/Map/CollisionCode.hpp"
@@ -899,7 +900,9 @@ void Mario::updateFloorCode() {
         }
 
         if (mSlipGraceTimer) {
-            mSlipGraceTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mSlipGraceTimer--;
+            }
         }
 
         if (!mSlipGraceTimer) {
@@ -955,7 +958,9 @@ void Mario::saveLastSafetyTrans() {
     }
 
     if (mNotSafetyTimer) {
-        mNotSafetyTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mNotSafetyTimer--;
+        }
         return;
     }
 

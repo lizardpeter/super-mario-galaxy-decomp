@@ -1,4 +1,5 @@
 #include "Game/Player/MarioEffect.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Effect/MultiEmitter.hpp"
 #include "Game/Effect/ParticleEmitter.hpp"
 #include "Game/LiveActor/EffectKeeper.hpp"
@@ -145,7 +146,7 @@ void MarioEffect::updateFollowMtx(MovingFollowMtx* pFollow) {
         return;
     }
 
-    if (pFollow->mFrame == 0) {
+    if (NebulaTick::isStepTick() && pFollow->mFrame == 0) {  // the moment the timer reaches it (docs/fixed-tick.md)
         Mtx temp;
         NebulaMtxCopy(mCommonEffectMtx, temp);
 
@@ -169,8 +170,10 @@ void MarioEffect::updateFollowMtx(MovingFollowMtx* pFollow) {
 
     pFollow->mEmitter->setGlobalRTMatrix(pFollow->mWorldMtx);
 
-    pFollow->mFrame++;
-    if (pFollow->mFrame == 2) {
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        pFollow->mFrame++;
+    }
+    if (NebulaTick::isStepTick() && pFollow->mFrame == 2) {  // the moment the timer reaches it (docs/fixed-tick.md)
         pFollow->mEmitter->playCalcEmitter();
         pFollow->mEmitter->becomeInvalidEmitter();
     }
@@ -1186,7 +1189,9 @@ void MarioActor::updateEffect() {
     while (i < mSmokeEntryCount) {
         SmokeEffectEntry* entry = mSmokeEntries[i];
         if (entry->mTimer != 0) {
-            entry->mTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                entry->mTimer--;
+            }
             if (entry->mTimer == 0) {
                 stopEffect(entry->mName);
             }

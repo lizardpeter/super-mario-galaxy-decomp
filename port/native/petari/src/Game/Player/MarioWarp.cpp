@@ -1,4 +1,5 @@
 #include "Game/Player/MarioWarp.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/AreaObj/WarpCube.hpp"
 #include "Game/MapObj/WarpPod.hpp"
 #include "Game/Player/MarioActor.hpp"
@@ -354,7 +355,9 @@ bool MarioWarp::update() {
             playSound("ワープポッド移動");
         }
 
-        mEnterTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mEnterTimer--;
+        }
         Vec3f displacement = mStartPos - getTrans();
         addTrans(displacement * (1.0f - static_cast< f32 >(mEnterTimer) / mEnterLength));
         if (mEnterTimer == 0) {
@@ -443,7 +446,9 @@ bool MarioWarp::update() {
             return false;
         }
     } else {
-        mTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mTimer--;
+        }
     }
 
     return true;

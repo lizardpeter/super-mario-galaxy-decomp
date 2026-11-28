@@ -1,4 +1,5 @@
 #include "Game/Player/MarioWall.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Enemy/KarikariDirector.hpp"
 #include "Game/LiveActor/HitSensor.hpp"
 #include "Game/Map/HitInfo.hpp"
@@ -419,7 +420,9 @@ bool MarioWall::update() {
         mOnBinderFloor = 0;
     }
 
-    mStickTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mStickTimer++;
+    }
     if (getPlayer()->mMovementStates.onGround && !release) {
         if (getPlayer()->mVerticalSpeed < 80.0f) {
             if (!isOnSlipGround()) {
@@ -531,7 +534,9 @@ bool MarioWall::update() {
     }
 
     if (mSlideTimer) {
-        mSlideTimer++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mSlideTimer++;
+        }
     }
 
     if (mStickTimer < getActor()->getConst().getTable()->mWallStickTime) {

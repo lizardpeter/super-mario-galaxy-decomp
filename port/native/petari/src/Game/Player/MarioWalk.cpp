@@ -1,4 +1,5 @@
 #include "Game/Enemy/KarikariDirector.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/LiveActor/HitSensor.hpp"
 #include "Game/Map/CollisionParts.hpp"
 #include "Game/Map/HitInfo.hpp"
@@ -450,7 +451,9 @@ void Mario::decideWalkAnimation() {
     }
 
     if (mBrakeFirstTimer != 0) {
-        mBrakeFirstTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mBrakeFirstTimer--;
+        }
     }
 
     if (mTargetWalkSpeedIndex == 0) {
@@ -525,7 +528,9 @@ void Mario::updateBrakeAnimation() {
         if (!isAnimationRun("歩行制動ブレーキ", MarioIndexedAnime_WalkBrake)) {
             mBrakeTimer = 0;
         } else {
-            mBrakeTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mBrakeTimer--;
+            }
             if (!MR::isNearZero(mStickPos.z)) {
                 mBrakeTimer = 0;
             }
@@ -569,7 +574,11 @@ void Mario::updateWalkSpeed() {
     if (mSlowStartTimer != 0) {
         slowStart = getActor()->getConst().getTable()->mSlowStartTime - mSlowStartTimer;
         slowStart /= getActor()->getConst().getTable()->mSlowStartTime;
-        mSlowStartTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mSlowStartTimer--;
+            }
+        }
     }
 
     targetWalkSpeed *= slowStart * slowStart;
@@ -661,6 +670,8 @@ void Mario::updateWalkSpeed() {
     }
 
     targetWalkSpeed = targetWalkSpeed * static_cast< f32 >(256 - mSinkTimer) / 256.0f;
+    // The blend toward the target is per authored step: a tick blends by the k-th root (docs/fixed-tick.md).
+    inertia = NebulaTick::decayPerTick(inertia);
     mWalkSpeed = mWalkSpeed * inertia + targetWalkSpeed * (1.0f - inertia);
 }
 
@@ -696,20 +707,24 @@ void Mario::updateOnSand() {
     if (mMovementStates.onGround) {
         if (mFloorCode == 27 || mFloorCode == 28) {
             if (MR::getSoundCodeIndex(mShadowPolygon) == CollisionSoundCode_Sand && mSinkTimer < 64) {
-                mSinkTimer++;
+                if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                    mSinkTimer++;
+                }
             }
         } else if (isCurrentFloorSink()) {
             if (mSinkTimer < 255) {
-                mSinkTimer++;
+                if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                    mSinkTimer++;
+                }
                 if (mFloorCode == 25 || mFloorCode == 31) {
                     if (mFloorCode == 31) {
-                        if (mSinkTimer == 1) {
+                        if (NebulaTick::isStepTick() && mSinkTimer == 1) {  // the moment the timer reaches it (docs/fixed-tick.md)
                             playSound("声沼沈み");
                         }
 
                         playSound("沼強制沈み");
                     } else {
-                        if (mSinkTimer == 1) {
+                        if (NebulaTick::isStepTick() && mSinkTimer == 1) {  // the moment the timer reaches it (docs/fixed-tick.md)
                             playSound("声砂沈み");
                         }
 
@@ -774,7 +789,9 @@ void Mario::updateOnPoison() {
             }
 
             if (mPoisonTimer < 255) {
-                mPoisonTimer++;
+                if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                    mPoisonTimer++;
+                }
             } else {
                 mPoisonTimer = 0;
             }

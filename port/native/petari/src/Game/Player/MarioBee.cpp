@@ -1,4 +1,5 @@
 #include "Game/Player/Mario.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/Player/MarioAnimator.hpp"
 #include "Game/Player/MarioConst.hpp"
@@ -42,15 +43,19 @@ void MarioActor::entryWallWalkMode(const Vec3f& position, const Vec3f& normal) {
 
 bool Mario::beeMarioOnAir() {
     if (mBeeFlyInhibitTimer) {
-        mBeeFlyInhibitTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mBeeFlyInhibitTimer--;
+        }
         if (!mBeeFlyInhibitTimer) {
             mMovementStates.forcedLaunch = false;
         }
     }
 
     if (getPlayerMode() == PlayerMode_Bee) {
-        if (mAirTimer == 1 && mAirWalkTimer) {
-            mAirWalkTimer--;
+        if (NebulaTick::isStepTick() && mAirTimer == 1 && mAirWalkTimer) {  // the moment the timer reaches it (docs/fixed-tick.md)
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mAirWalkTimer--;
+            }
         }
 
         if (isAnimationRun("ハチ壁ジャンプ") && isAnimationTerminate(nullptr)) {
@@ -112,7 +117,9 @@ bool Mario::beeMarioOnAir() {
                         mAirWalkTimer = mActor->getConst().getTable()->mAirWalkTime;
                     }
 
-                    mAirWalkTimer--;
+                    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                        mAirWalkTimer--;
+                    }
                 }
 
                 if (!mAirWalkTimer) {
@@ -186,7 +193,9 @@ bool Mario::beeMarioOnAir() {
                     }
 
                     mJumpVec += getAirGravityVec() * verticalSpeed;
-                    mBeeGravityTimer++;
+                    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                        mBeeGravityTimer++;
+                    }
                     if (mBeeGravityTimer > 120) {
                         mBeeGravityTimer = 120;
                     }
@@ -203,7 +212,9 @@ bool Mario::beeMarioOnAir() {
                 }
 
                 if (mBeeGravityTimer) {
-                    mBeeGravityTimer--;
+                    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                        mBeeGravityTimer--;
+                    }
                 }
 
                 if (mBeeUpDownSpeed < mActor->getConst().getTable()->mBeeFreeDropMaxSpd) {

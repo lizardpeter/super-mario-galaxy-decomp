@@ -1,4 +1,5 @@
 #include "Game/Player/Mario.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/Player/MarioStun.hpp"
 
@@ -21,7 +22,9 @@ bool MarioStun::start() {
 
 bool MarioStun::update() {
     if (mRecoverTimer != 0) {
-        mRecoverTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mRecoverTimer--;
+        }
     }
 
     if (mRecoverTimer == 0) {

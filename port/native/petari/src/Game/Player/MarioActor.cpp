@@ -1,4 +1,5 @@
 #include "Game/System/NebulaFrameClock.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/MarioActor.hpp"
 #include "Game/System/NebulaMods.hpp"
 #include "Game/Animation/XanimeCore.hpp"
@@ -677,7 +678,9 @@ void MarioActor::updateRotationInfo() {
 
 void MarioActor::exeWait() {
     if (mWaitTimer != 0) {
-        mWaitTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mWaitTimer--;
+        }
         if (mWaitTimer == 0) {
             setNerve(mWaitNextNerve);
             mWaitNextNerve = nullptr;
@@ -687,7 +690,9 @@ void MarioActor::exeWait() {
 
 void MarioActor::movement() {
     mTakeCandidate = nullptr;
-    mMovementTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mMovementTimer++;
+    }
     mSwingTrigger = 0;
     NebulaMtxCopy(mViewMtx.toMtxPtr(), mPrevViewMtx.toMtxPtr());
     NebulaMtxCopy(MR::getCameraViewMtx(), mViewMtx.toMtxPtr());
@@ -695,16 +700,23 @@ void MarioActor::movement() {
     mHomingSensor = 0;
     mPushSensorAngle = HALF_PI / 2.0f;
     LiveActor::movement();
+    // What this tick moved; and the same as an amount per authored step (docs/fixed-tick.md), the units of mVelocity and
+    // of every comparison below: the push is what moved Mario besides his own velocity.
     Vec3f moved(mPosition - mControlPos);
-    Vec3f pushMove(moved - mVelocity);
-    mMovementMove = moved;
+    Vec3f stepMoved(moved);
+    NebulaTick::scalePerStep(&stepMoved);
+    Vec3f pushMove(stepMoved - mVelocity);
+    mMovementMove = stepMoved;
     Vec3f prevPushMove(mLastPushMove);
     mLastPushMove = pushMove;
     if (MR::isOppositeDirection(mLastPushMove, prevPushMove)) {
         f32 pushLength = mLastPushMove.length();
         f32 prevPushLength = prevPushMove.length();
         if (!MR::isNearZero(pushLength) && !MR::isNearZero(prevPushLength) && MR::isNearZero(pushLength - prevPushLength, 1.0f)) {
-            mPosition -= mLastPushMove * 0.5f;
+            // Half the push undone: this tick's share of it.
+            Vec3f undo(mLastPushMove * 0.5f);
+            NebulaTick::scalePerTick(&undo);
+            mPosition -= undo;
         }
     }
 
@@ -719,15 +731,15 @@ void MarioActor::movement() {
             }
         }
 
-        if (getMovementStates().slopeSlide && mVelocity.length() < moved.length()) {
+        if (getMovementStates().slopeSlide && mVelocity.length() < stepMoved.length()) {
             if (moved.dot(getGravityVec()) < -0.0f) {
                 Vec3f slideVel;
                 MR::vecKillElement(mVelocity, getGravityVec(), &slideVel);
                 if (MR::isNearZero(slideVel)) {
-                    MR::vecKillElement(moved, getGravityVec(), &slideVel);
+                    MR::vecKillElement(stepMoved, getGravityVec(), &slideVel);
                 }
 
-                slideVel.setLength(moved.length());  // needs to be inlined
+                slideVel.setLength(stepMoved.length());  // needs to be inlined
                 mMario->push(slideVel);
                 if (mMario->mAirTimer <= 2) {
                     f32 scale = pushMove.length();
@@ -742,7 +754,7 @@ void MarioActor::movement() {
             Vec3f slopeDir(mMario->mSlopeMoveVec);
             MR::normalizeOrZero(&slopeDir);
             Vec3f offSlope;
-            f32 elementA = MR::vecKillElement(moved, slopeDir, &offSlope);
+            f32 elementA = MR::vecKillElement(stepMoved, slopeDir, &offSlope);
             f32 elementB = MR::vecKillElement(mVelocity, slopeDir, &offSlope);
             if (mVelocity.length() > 20.0f && elementA < elementB * 0.5f) {
                 if (mMario->isAnimationRun("坂すべり下向きあおむけ")) {
@@ -924,7 +936,9 @@ void MarioActor::control2() {
         }
     } else {
         if (mDamageFlashTimer) {
-            mDamageFlashTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mDamageFlashTimer--;
+            }
         }
 
         controlMain();
@@ -960,7 +974,9 @@ void MarioActor::controlMain() {
     updateControllerSwingLeft();
     update2D();
     if (mPreWipeOn) {
-        mPreWipeTimer++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mPreWipeTimer++;
+        }
     }
 
     if (!isEnableMoveMario()) {
@@ -983,9 +999,13 @@ void MarioActor::controlMain() {
 void MarioActor::updateBehavior() {
     updateLife();
     updatePlayerMode();
-    mFrameCount++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mFrameCount++;
+    }
     if (mSwingInhibitTimer) {
-        mSwingInhibitTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mSwingInhibitTimer--;
+        }
     }
 
     if (mFloorMaterialHold) {
@@ -998,11 +1018,14 @@ void MarioActor::updateBehavior() {
 
     Vec3f vec = mPosition;
     vec -= mPrevControlPos;
+    // The last tick's movement as an amount per authored step (docs/fixed-tick.md): its readers compare it with
+    // velocities and per-step figures.
+    NebulaTick::scalePerStep(&vec);
     mLastMove = vec;
     mPrevControlPos = mPosition;
     updateBindRatio();
     updateEffect();
-    if (mBombTeresaTimer && !--mBombTeresaTimer) {
+    if (mBombTeresaTimer && NebulaTick::isStepTick() && !--mBombTeresaTimer) {
         mMario->stopAnimationUpper("ハンマー投げ回転中");
         mMario->stopAnimation("ハンマー投げ回転中");
     }
@@ -1061,8 +1084,12 @@ bool MarioActor::isInPunchTimerRange() const {
 void MarioActor::updatePunching() {
     if (mPunchHitTimer) {
         bool canSpinring = true;
-        mPunchHitTimer--;
-        mPunchFrame++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mPunchHitTimer--;
+        }
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mPunchFrame++;
+        }
         if (!mSpinIntervalTimer && !getMovementStates().spinBlocked) {
             canSpinring = false;
         }
@@ -1170,14 +1197,16 @@ void MarioActor::updateSwingTimer() {
         stopSpinTicoEffect(false);
     } else {
         if (mSpinTicoTimer) {
-            mSpinTicoTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mSpinTicoTimer--;
+            }
         }
 
-        if (mSpinStarTimer && --mSpinStarTimer == 6) {
+        if (mSpinStarTimer && NebulaTick::isStepTick() && --mSpinStarTimer == 6) {
             mSpinStarEndTimer = 5;
         }
 
-        if (mSpinStarEndTimer && --mSpinStarEndTimer == 0) {
+        if (mSpinStarEndTimer && NebulaTick::isStepTick() && --mSpinStarEndTimer == 0) {
             mMario->startPadVib((u32)0);
             mMario->playSound("スピン回復終了");
             Color8 fogColor(80, 128, 200, 0);
@@ -1188,7 +1217,7 @@ void MarioActor::updateSwingTimer() {
         }
 
         if (mSpinIntervalTimer) {
-            if (--mSpinIntervalTimer == 0x18) {
+            if (NebulaTick::isStepTick() && --mSpinIntervalTimer == 0x18) {
                 selectAction("スピン回復エフェクト");
                 stopEffectForce("スピンリング");
             }
@@ -1550,7 +1579,7 @@ bool MarioActor::doPressing() {
     switch (mPressKind) {
     case 0:
         if (!mMario->checkVerticalPress(false)) {
-            if (--mPressTimer == 0x1e && !mHealth && isEnableNerveChange()) {
+            if (NebulaTick::isStepTick() && --mPressTimer == 0x1e && !mHealth && isEnableNerveChange()) {
                 setNerve(GET_NERVE(MarioActor, MarioActorNrvGameOver));
             }
 
@@ -1563,7 +1592,7 @@ bool MarioActor::doPressing() {
         break;
     case 2:
     case 3:
-        if (--mPressTimer == 0x1e && !mHealth && isEnableNerveChange()) {
+        if (NebulaTick::isStepTick() && --mPressTimer == 0x1e && !mHealth && isEnableNerveChange()) {
             setNerve(GET_NERVE(MarioActor, MarioActorNrvGameOver));
         }
 
@@ -1575,7 +1604,9 @@ bool MarioActor::doPressing() {
         break;
     case 4:
         if (mPressTimer > 2) {
-            mPressTimer--;
+            if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+                mPressTimer--;
+            }
         }
 
         mMario->mMovementStates.frontWall = false;
@@ -1627,7 +1658,7 @@ bool MarioActor::doStun() {
             mPosition = mMario->mPosition;
         }
 
-        if (!--mStunTimer) {
+        if (NebulaTick::isStepTick() && !--mStunTimer) {
             f32 stickX, stickY;
             getStickValue(&stickX, &stickY);
             if (MR::isNearZero(stickX) && MR::isNearZero(stickY) && !getMovementStates().squat) {
@@ -1698,9 +1729,13 @@ MtxPtr MarioActor::getGlobalJointMtx(const char* pName) {
 void MarioActor::calcAnimInMovement() {
     if (mHealth != 0 && (mMario->isDamaging() || mMario->getDamageAfterTimer())) {
         mFlashFogTimer = 0;
-        mFogWaveTimer++;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mFogWaveTimer++;
+        }
     } else if (mFlashFogTimer != 0) {
-        mFlashFogTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mFlashFogTimer--;
+        }
     }
 
     mBaseMtxSet = true;
@@ -1719,7 +1754,9 @@ void MarioActor::calcAnimInMovement() {
     }
 
     if (mMorphEndTimer != 0) {
-        mMorphEndTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mMorphEndTimer--;
+        }
 
         if (mMorphEndTimer == 0) {
             MR::endDemo(this, "マリオスーパー化");
@@ -1789,7 +1826,7 @@ void MarioActor::calcAnimInMovement() {
             mFirstMorphCameraOn = 1;
         }
 
-        if (--mMorphTimer == 0) {
+        if (NebulaTick::isStepTick() && --mMorphTimer == 0) {
             if (mTransforming) {
                 MR::endDemo(this, "マリオ変身");
                 mTransforming = false;
@@ -2352,7 +2389,9 @@ void MarioActor::calcAndSetBaseMtx() {
             break;
         }
     } else if (mPressEndTimer != 0) {
-        mPressEndTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mPressEndTimer--;
+        }
         switch (mPressKind) {
         case 0:
         case 2:
@@ -2368,7 +2407,9 @@ void MarioActor::calcAndSetBaseMtx() {
     }
 
     if (mPressSwellTimer != 0) {
-        mPressSwellTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mPressSwellTimer--;
+        }
     }
 
     u16 val = mBlendMtxTimer;
@@ -2378,7 +2419,9 @@ void MarioActor::calcAndSetBaseMtx() {
         mBlendMtxRate = 1.0f - remaining;
 
         MR::blendMtx(mtx, baseMtx, mBlendMtxRate, baseMtx);
-        mBlendMtxTimer--;
+        if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+            mBlendMtxTimer--;
+        }
     }
 
     NebulaMtxCopy(baseMtx, mBaseMtx.mMtx);

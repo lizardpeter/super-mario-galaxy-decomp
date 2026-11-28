@@ -1,4 +1,5 @@
 #include "Game/Player/MarioFaint.hpp"
+#include "Game/System/NebulaTick.hpp"
 #include "Game/Player/Mario.hpp"
 #include "Game/Player/MarioAccess.hpp"
 #include "Game/Player/MarioActor.hpp"
@@ -69,13 +70,15 @@ void MarioFaint::setVec(const Vec3f& rVec) {
 }
 
 bool MarioFaint::update() {
-    mTimer++;
+    if (NebulaTick::isStepTick()) {  // authored steps (docs/fixed-tick.md)
+        mTimer++;
+    }
 
     switch (mStep) {
     case 0:
         addVelocity(mVelocity);
         mVelocity.scale(mActor->getConst().getTable()->mFaintFriction1);
-        if (mTimer == mActor->getConst().getTable()->mFaintTimer1) {
+        if (NebulaTick::isStepTick() && mTimer == mActor->getConst().getTable()->mFaintTimer1) {  // the moment the timer reaches it (docs/fixed-tick.md)
             mStep++;
         }
 
@@ -93,7 +96,7 @@ bool MarioFaint::update() {
             return false;
         }
 
-        if (mTimer == mActor->mConst->getTable()->mFaintTimer1 + mActor->getConst().getTable()->mFaintTimer2) {
+        if (NebulaTick::isStepTick() && mTimer == mActor->mConst->getTable()->mFaintTimer1 + mActor->getConst().getTable()->mFaintTimer2) {  // the moment the timer reaches it (docs/fixed-tick.md)
             return false;
         }
 
