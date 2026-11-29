@@ -28,7 +28,7 @@ extern "C" {
 #define NEBULA_GAME_API __attribute__((visibility("default")))
 #endif
 
-#define NEBULA_GAME_API_VERSION 164u
+#define NEBULA_GAME_API_VERSION 165u
 
 /* The steps a second the game was authored for: its durations, speeds and factors count steps of 1/60 s. The loop runs
    NebulaHostServices.tick_multiplier ticks per authored step (the fixed tick, docs/fixed-tick.md); frame_wait paces them. */
@@ -1080,6 +1080,9 @@ typedef struct NebulaHostServices {
     /* The fixed tick: k ticks per authored step (1, 2, 4 or 8; 0 is read as 1), fixed for the whole run
        (galaxy/game_step.h). */
     uint32_t tick_multiplier;
+    /* frame_wait for the fixed tick: returns the ticks due on the real-time clock (1, or more after a late wake-up, to
+       catch up); the game runs them and then draws once. Game thread. */
+    uint32_t (*frame_wait_ticks)(void* user);
 } NebulaHostServices;
 
 

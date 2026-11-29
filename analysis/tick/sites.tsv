@@ -1097,30 +1097,23 @@ Game/Camera	src/Game/Camera/CamKarikariEffector.cpp	36	if	counter			mCounter++;
 Game/Camera	src/Game/Camera/CameraAnim.cpp	137	if	counter			mCurrentFrame += mSpeed;
 Game/Camera	src/Game/Camera/CameraBlackHole.cpp	25	if	approach			f32 targetLength = camWatchDist + (targetDist - camWatchDist) * 0.7f;
 Game/Camera	src/Game/Camera/CameraCover.cpp	23	if	counter			if (mCoverFramesLeft != 0 && --mCoverFramesLeft == 0) {
-Game/Camera	src/Game/Camera/CameraDead.cpp	62	if	counter			mDeadFrame++;
-Game/Camera	src/Game/Camera/CameraDirector.cpp	135	if	counter			mStack->mElements[mStack->mCount++] = pMan;
-Game/Camera	src/Game/Camera/CameraDirector.cpp	205	if	counter			mSubjectiveFrame++;
-Game/Camera	src/Game/Camera/CameraDirector.cpp	210	if	counter			mSubjectiveFrame--;
-Game/Camera	src/Game/Camera/CameraDirector.cpp	299	if	counter			if (mIsStartCameraActive && getCurrentCameraMan() == mCameraManGame && mStartTime++ > 30 && mTargetHolder->isMoving()) {
-Game/Camera	src/Game/Camera/CameraFollow.cpp	165	if	approach			diff.scale(mDistMax + (dist - mDistMax) * 0.5f);
-Game/Camera	src/Game/Camera/CameraFollow.cpp	226	if	decay			mAngleXSpeed *= 0.99f;
-Game/Camera	src/Game/Camera/CameraFollow.cpp	230	if	decay			mAngleXSpeed *= 0.99f;
-Game/Camera	src/Game/Camera/CameraFollow.cpp	264	if	decay			mAngleXSpeed *= 0.99f;
-Game/Camera	src/Game/Camera/CameraFollow.cpp	268	if	decay			mAngleXSpeed *= 0.99f;
-Game/Camera	src/Game/Camera/CameraFollow.cpp	288	if	decay			mAngleXSpeed *= 0.99f;
-Game/Camera	src/Game/Camera/CameraFollow.cpp	296	if	decay			mAngleXSpeed *= 0.99f;
+Game/Camera	src/Game/Camera/CameraDead.cpp	64	if	counter			mDeadFrame++;
+Game/Camera	src/Game/Camera/CameraDirector.cpp	136	if	counter			mStack->mElements[mStack->mCount++] = pMan;
+Game/Camera	src/Game/Camera/CameraDirector.cpp	210	if	counter			mSubjectiveFrame++;
+Game/Camera	src/Game/Camera/CameraDirector.cpp	215	if	counter			mSubjectiveFrame--;
+Game/Camera	src/Game/Camera/CameraDirector.cpp	304	if	counter			if (mIsStartCameraActive && getCurrentCameraMan() == mCameraManGame && (NebulaTick::isStepTick() ? mStartTime++ : mStartTime) > 30 && mTargetHolder->isMoving())
 Game/Camera	src/Game/Camera/CameraFooFighter.cpp	70	if	decay			mAngleXRate *= 0.995f;
 Game/Camera	src/Game/Camera/CameraFooFighterPlanet.cpp	86	if	approach			angleX += (mPitchMax - angleX) * 0.05f;
-Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	113	CameraHeightArrange::resetParameter	frame-clock		timed	mRiseDelay = NebulaFrameClock::stepsOfSeconds(2);
-Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	114	CameraHeightArrange::resetParameter	frame-clock		timed	mDropDelay = NebulaFrameClock::stepsOfSeconds(2);
-Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	115	CameraHeightArrange::resetParameter	frame-clock		timed	mMaxRiseEaseTime = NebulaFrameClock::stepsOfSeconds(2);
-Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	203	if	counter			mStateTime++;
-Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	204	if	counter			mChaseTime++;
-Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	260	if	counter			mRiseTime++;
-Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	265	if	counter			mRiseTime--;
-Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	273	if	counter			mRiseEaseTime++;
-Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	305	if	counter			mDropTime++;
-Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	311	if	counter			mDropTime--;
+Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	114	CameraHeightArrange::resetParameter	frame-clock		timed	mRiseDelay = NebulaFrameClock::stepsOfSeconds(2);
+Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	115	CameraHeightArrange::resetParameter	frame-clock		timed	mDropDelay = NebulaFrameClock::stepsOfSeconds(2);
+Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	116	CameraHeightArrange::resetParameter	frame-clock		timed	mMaxRiseEaseTime = NebulaFrameClock::stepsOfSeconds(2);
+Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	205	if	counter			mStateTime++;
+Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	208	if	counter			mChaseTime++;
+Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	267	if	counter			mRiseTime++;
+Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	274	if	counter			mRiseTime--;
+Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	284	if	counter			mRiseEaseTime++;
+Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	318	if	counter			mDropTime++;
+Game/Camera	src/Game/Camera/CameraHeightArrange.cpp	326	if	counter			mDropTime--;
 Game/Camera	src/Game/Camera/CameraInwardSphere.cpp	17	Camera	velocity			: Camera(pName), mDistMax(1500.0f), mDistMin(500.0f), mDistBase(::sBaseDist), mVelocity(0.0f, 0.0f, 0.0f), mPos(0.0f, 0.0f, 0.0f) {
 Game/Camera	src/Game/Camera/CameraInwardSphere.cpp	28	CameraInwardSphere::reset	velocity			mVelocity.zero();
 Game/Camera	src/Game/Camera/CameraInwardSphere.cpp	70	if	velocity			mVelocity.add(grav * 0.7f);
@@ -1129,12 +1122,12 @@ Game/Camera	src/Game/Camera/CameraInwardSphere.cpp	72	if	velocity			mVelocity.se
 Game/Camera	src/Game/Camera/CameraInwardSphere.cpp	74	if	velocity			newPos.add(mVelocity);
 Game/Camera	src/Game/Camera/CameraInwardSphere.cpp	86	if	velocity			mVelocity.zero();
 Game/Camera	src/Game/Camera/CameraManGame.cpp	616	if	counter			mInterpolateOffCounter--;
-Game/Camera	src/Game/Camera/CameraMedianTower.cpp	150	CameraMedianTower::updateReset	counter			mInterpolateTime--;
-Game/Camera	src/Game/Camera/CameraRailDemo.cpp	32	switch	counter			mDemoTimer++;
-Game/Camera	src/Game/Camera/CameraShakeTask.cpp	57	CameraShakeTask::updatePattern	counter			mPattern->mFrame++;
-Game/Camera	src/Game/Camera/CameraShakeTask.cpp	62	if	counter			mTime--;
-Game/Camera	src/Game/Camera/CameraShakeTask.cpp	71	if	counter			if (++mDelayTimer < mDelay) {
-Game/Camera	src/Game/Camera/CameraSpiral.cpp	73	switch	counter			mTimer++;
+Game/Camera	src/Game/Camera/CameraMedianTower.cpp	152	if	counter			mInterpolateTime--;
+Game/Camera	src/Game/Camera/CameraRailDemo.cpp	34	if	counter			mDemoTimer++;
+Game/Camera	src/Game/Camera/CameraShakeTask.cpp	59	if	counter			mPattern->mFrame++;
+Game/Camera	src/Game/Camera/CameraShakeTask.cpp	66	if	counter			mTime--;
+Game/Camera	src/Game/Camera/CameraShakeTask.cpp	76	if	counter			if (++mDelayTimer < mDelay) {
+Game/Camera	src/Game/Camera/CameraSpiral.cpp	75	if	counter			mTimer++;
 Game/Camera	src/Game/Camera/CameraSubjective.cpp	67	CameraSubjective::calc	decay			mAngleVel.x *= 0.9f;
 Game/Camera	src/Game/Camera/CameraSubjective.cpp	68	CameraSubjective::calc	decay			mAngleVel.y *= 0.9f;
 Game/Camera	src/Game/Camera/CameraTargetObj.cpp	67	CameraTargetActor::getLastMove	velocity			return mActor->mVelocity;
@@ -1146,13 +1139,13 @@ Game/Camera	src/Game/Camera/CameraTowerPos.cpp	64	CameraTowerPos::setParamFromCh
 Game/Camera	src/Game/Camera/CameraTowerPos.cpp	83	if	decay			roundAngle *= 0.7f;
 Game/Camera	src/Game/Camera/CameraTwistedPassage.cpp	70	if	anim-rate			mRailRider->setSpeed(speed);
 Game/Camera	src/Game/Camera/CameraTwistedPassage.cpp	74	if	anim-rate			mRailRider->setSpeed(-speed);
-Game/Camera	src/Game/Camera/CameraViewInterpolator.cpp	134	if	decay			bindDir *= 0.25f;
-Game/Camera	src/Game/Camera/CameraViewInterpolator.cpp	317	if	counter			mInterpolateTimer++;
-Game/Camera	src/Game/Camera/CameraWaterFollow.cpp	45	if	counter			mRoundingFrame++;
-Game/Camera	src/Game/Camera/CameraWaterFollow.cpp	72	if	decay			mSideBlendRate *= 0.005f;
+Game/Camera	src/Game/Camera/CameraViewInterpolator.cpp	136	if	decay			bindDir *= 0.25f;
+Game/Camera	src/Game/Camera/CameraViewInterpolator.cpp	327	if	counter			mInterpolateTimer++;
+Game/Camera	src/Game/Camera/CameraWaterFollow.cpp	47	if	counter			mRoundingFrame++;
+Game/Camera	src/Game/Camera/CameraWaterFollow.cpp	75	if	decay			mSideBlendRate *= 0.005f;
 Game/Camera	src/Game/Camera/CameraWaterPlanet.cpp	81	if	approach			angleX += (mAngleX - angleX) * 0.05f;
-Game/Camera	src/Game/Camera/CameraWaterPlanetBoss.cpp	46	if	counter			mRoundingFrame++;
-Game/Camera	src/Game/Camera/CameraWaterPlanetBoss.cpp	73	if	decay			mSideBlendRate *= 0.005f;
+Game/Camera	src/Game/Camera/CameraWaterPlanetBoss.cpp	48	if	counter			mRoundingFrame++;
+Game/Camera	src/Game/Camera/CameraWaterPlanetBoss.cpp	76	if	decay			mSideBlendRate *= 0.005f;
 Game/Camera	src/Game/Camera/CameraWonderPlanet.cpp	123	if	counter			if (++mRotateFrame > ::cCameraResetFrame) {
 Game/Demo	src/Game/Demo/AstroDomeDemoStarter.cpp	99	if	approach			f32 angle = MR::getEaseOutValue(demoPartStepRate, 0.0f, 1.0f, 1.0f) * spinRate;
 Game/Demo	src/Game/Demo/AstroDomeDemoStarter.cpp	161	if	nerve-step			if (MR::isLessStep(this, 43)) {

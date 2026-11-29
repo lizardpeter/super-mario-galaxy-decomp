@@ -919,15 +919,18 @@ bool RendererVk::create_swapchain() {
     const auto supported = [&](VkPresentModeKHR mode) {
         return std::find(modes.begin(), modes.end(), mode) != modes.end();
     };
-    // VSYNC on: FIFO, which a late frame may leave as FIFO_RELAXED (below). Off: mailbox (the newest frame replaces a waiting
-    // one, no tearing), else immediate (tearing, as D3D12's ALLOW_TEARING). A surface with neither presents only at its
-    // refresh: VSync is on there whatever was chosen (set before wants_vsync reads the settings).
+    // VSYNC on: FIFO, which a late frame may leave as FIFO_RELAXED (below). Off: immediate (each frame shown at once,
+    // tearing: the lowest latency) unless the settings forbid tearing (allow_tearing), then mailbox (the newest frame
+    // replaces a waiting one at the next refresh); each falls back to the other. A surface with neither presents only at
+    // its refresh: VSync is on there whatever was chosen (set before wants_vsync reads the settings).
     set_present_waits_for_refresh(!supported(VK_PRESENT_MODE_MAILBOX_KHR) && !supported(VK_PRESENT_MODE_IMMEDIATE_KHR));
     const bool vsync = wants_vsync();
     VkPresentModeKHR mode = VK_PRESENT_MODE_FIFO_KHR;
+    const bool tearing = get_render_config().allow_tearing;
     if (!vsync) {
-        mode = supported(VK_PRESENT_MODE_MAILBOX_KHR) ? VK_PRESENT_MODE_MAILBOX_KHR
-            : supported(VK_PRESENT_MODE_IMMEDIATE_KHR) ? VK_PRESENT_MODE_IMMEDIATE_KHR : VK_PRESENT_MODE_FIFO_KHR;
+        const VkPresentModeKHR first = tearing ? VK_PRESENT_MODE_IMMEDIATE_KHR : VK_PRESENT_MODE_MAILBOX_KHR;
+        const VkPresentModeKHR second = tearing ? VK_PRESENT_MODE_MAILBOX_KHR : VK_PRESENT_MODE_IMMEDIATE_KHR;
+        mode = supported(first) ? first : supported(second) ? second : VK_PRESENT_MODE_FIFO_KHR;
     }
 
     // The image count, one rule on every platform from the surface's own limits: MAILBOX and IMMEDIATE take 3 (clamped to the
@@ -1083,6 +1086,7 @@ bool RendererVk::create_swapchain() {
     swapchain_.copyable = (info.imageUsage & VK_IMAGE_USAGE_TRANSFER_SRC_BIT) != 0u;
     swapchain_.mode = mode;
     swapchain_.vsync = vsync;
+    swapchain_.tearing = tearing;
     swapchain_.relaxed = relaxed;
     swapchain_.ids2 = !amd && timing_stage != 0u;
     swapchain_.timed = false;
@@ -1847,6 +1851,13 @@ std::uint64_t RendererVk::completed_fence_value() const {
     return vk::Context::get().completed_value();
 }
 
+void RendererVk::wait_gpu_caught_up(std::uint64_t timeout_ns) {
+    const std::uint64_t fence = published_submitted_.load(std::memory_order_acquire);
+    if (fence != 0u) {
+        static_cast<void>(vk::Context::get().wait(fence, timeout_ns));
+    }
+}
+
 void RendererVk::wait_for_fence_value(std::uint64_t fence_value) {
     const galaxy::bench::RenderSpan span(galaxy::bench::RenderPart::FrameWait);
     if (fence_value == 0u) {
@@ -2036,6 +2047,7 @@ std::uint64_t RendererVk::end_frame(bool present_swap_chain, SubmissionCallback 
     }
     frame.fence = fence;
     last_submitted_ = fence;
+    published_submitted_.store(fence, std::memory_order_release);
     history_used_ = vertex_ring_.cursor() != history_begin_vertex_ || matrix_ring_.cursor() != history_begin_matrix_;
     history_segment_fence_[history_segment_] = fence;
     frame_generated_[frame_slot_] = generated;
@@ -2826,7 +2838,8 @@ void RendererVk::follow_window_and_resize() {
             swapchain_dirty_ = true;
         }
     }
-    if (wants_vsync() != swapchain_.vsync || fsr_generation_wanted() != swapchain_fsr_) {
+    if (wants_vsync() != swapchain_.vsync || fsr_generation_wanted() != swapchain_fsr_ ||
+        get_render_config().allow_tearing != swapchain_.tearing) {
         swapchain_dirty_ = true;
     }
     bool monitor_moved = false;

@@ -126,6 +126,9 @@ struct RenderLayout {
 
 class RendererVk final {
 public:
+    // Any thread: blocks until the GPU has finished every frame submitted so far, at most `timeout_ns`
+    // (render_core.h wait_until_caught_up).
+    void wait_gpu_caught_up(std::uint64_t timeout_ns);
     using SubmissionCallback = void (*)(void* context, std::uint64_t fence_value);
 
     bool initialize(int window_width, int window_height, const FrameMap& frame);
@@ -478,6 +481,7 @@ private:
         VkSurfaceTransformFlagBitsKHR surface_transform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
         VkPresentModeKHR mode = VK_PRESENT_MODE_FIFO_KHR;
         bool vsync = true;      // wants_vsync() when it was made (FIFO may be all a surface offers with VSync off)
+        bool tearing = true;    // allow_tearing when it was made (immediate or mailbox with VSync off)
         bool hdr_asked = false; // wants_hdr() when it was made (the surface may not offer the format: then no HDR10 and no remake)
         bool hdr = false;       // the images are HDR10 (a 10-bit format in the ST 2084 colour space)
         bool relaxed = false;   // made with {FIFO, FIFO_RELAXED}: a late present may ask for the second (present_swapchain_image)
@@ -698,6 +702,8 @@ private:
     VkCommandBuffer commands_ = VK_NULL_HANDLE;  // where work records
     std::uint64_t frame_index_ = 0;
     std::uint64_t last_submitted_ = 0;
+    // last_submitted_ for other threads (wait_gpu_caught_up).
+    std::atomic<std::uint64_t> published_submitted_{0};
 
     // Layouts and passes.
     vk::RenderLayout draw_layout_{};

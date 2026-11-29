@@ -47,8 +47,9 @@ namespace NebulaFrameClock {
     u32 count();
     // The game thread sleeps until the next frame and begins it.
     void waitFrame();
-    // The same in two steps, for a frame that updates between them.
-    void sleepUntilFrame();
+    // The same in two steps, for a frame that updates between them. Returns the ticks due (the fixed tick's catch-up:
+    // 1, or more after a late wake-up); deterministic test runs always 1.
+    u32 sleepUntilFrame();
     void beginFrame();
     // What the screen shows from the next frame: the game's picture (true) or black.
     void show(bool picture);

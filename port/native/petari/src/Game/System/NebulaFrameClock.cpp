@@ -86,13 +86,18 @@ namespace NebulaFrameClock {
     }
 
     // Deterministic test runs (the host's test_frame_step) step the clock here instead.
-    void sleepUntilFrame() {
+    u32 sleepUntilFrame() {
         const NebulaHostServices* const host = nebula_host();
         if (host->test_frame_step != nullptr) {
             host->test_frame_step(host->user);
-        } else {
-            host->frame_wait(host->user);
+            return 1;
         }
+        if (host->frame_wait_ticks != nullptr) {
+            const u32 ticks = host->frame_wait_ticks(host->user);
+            return ticks != 0 ? ticks : 1;
+        }
+        host->frame_wait(host->user);
+        return 1;
     }
 
     void beginFrame() {

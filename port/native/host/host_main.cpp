@@ -1236,6 +1236,9 @@ void apply_power_wish(bool background, bool minimised) {
 }
 #endif
 
+// The ticks the last frame wait found due (svc_frame_wait_ticks).
+std::atomic<std::uint32_t> gTicksDue{1};
+
 // The game's step: 60 a second (game_step.h), or, on a display within 0.2 % of a whole number of steps' refreshes
 // (galaxy/step_lock.h; exact with in-between pictures on), that many of the display's refreshes, so no picture repeats
 // against it. On Android and Apple the step waits for the display's own vsync by the same rule (every second one at
@@ -1313,12 +1316,29 @@ void svc_frame_wait(void*) {
         }
         // The hints' budget is the frame the clock keeps now (the short boot frame, then the game step).
         galaxy::host::perf_hint_set_target(period.count());
+#if defined(NEBULA_HOST_RENDERER)
+        // Low latency (render_config.h low_latency): the input this frame reads waits behind no other frame. At most a
+        // tick: what the wait takes is caught up below.
+        // Not with in-between pictures: the render thread draws them all the time, and their clock paces the frames.
+        if (period == display_period && !gBootFast.load(std::memory_order_relaxed) &&
+            !galaxy::render::g_in_between_on.load(std::memory_order_relaxed) && galaxy::render::get_render_config().low_latency) {
+            galaxy::render::wait_until_caught_up(period.count());
+        }
+#endif
         const std::int64_t now_ns = clock_ns();
+        // The fixed tick (docs/fixed-tick.md): every tick due on the real-time clock runs, the game drawing once after them;
+        // a late wake-up runs the ticks it missed (up to a cap) instead of skipping them, so the game keeps real time.
+        // The boot's short frames are not ticks.
+        const bool ticking = period == display_period && !gBootFast.load(std::memory_order_relaxed);
+        const std::uint32_t most_ticks = static_cast<std::uint32_t>(2 * galaxy::game_tick_multiplier() + 2);
+        const std::uint32_t ticks = ticking ? frame_due.catch_up(kept.ns, now_ns, period.count(), most_ticks) : 1u;
+        gTicksDue.store(ticks, std::memory_order_relaxed);
 #if defined(_WIN32) && defined(NEBULA_HOST_RENDERER) && !defined(NEBULA_HOST_SDL)
-        frame_due.set_next(next_frame_start(frame_due.next(), period));
+        // The display's phase on top: from the last tick run.
+        frame_due.set_next(next_frame_start(frame_due.next() - period.count(), period));
         if (now_ns >= frame_due.next()) frame_due.set_next(now_ns + period.count());
 #else
-        frame_due.waited(now_ns, period.count());
+        if (!ticking) frame_due.waited(now_ns, period.count());
 #endif
         [[maybe_unused]] const auto now = Clock::now();  // a length of time only (the pacing line's window)
 #if defined(NEBULA_HOST_SDL)
@@ -1368,6 +1388,12 @@ void svc_frame_wait(void*) {
 #endif
         return;
     }
+}
+
+// The frame wait for the fixed tick: waits as svc_frame_wait does and returns the ticks due (1, or more to catch up).
+uint32_t svc_frame_wait_ticks(void* user) {
+    svc_frame_wait(user);
+    return gTicksDue.load(std::memory_order_relaxed);
 }
 
 // Deterministic mode's frame: the game has nothing to run. The audio ticks of one frame's length (the audio clock's
@@ -6553,6 +6579,7 @@ int main(int argc, char** argv) {
     services.asset_unmap = svc_asset_unmap;
     services.game_id = svc_game_id;
     services.frame_wait = svc_frame_wait;
+    services.frame_wait_ticks = svc_frame_wait_ticks;
     services.frame_begun = svc_frame_begun;
     services.save_request = svc_save_request;
     services.save_wait = svc_save_wait;

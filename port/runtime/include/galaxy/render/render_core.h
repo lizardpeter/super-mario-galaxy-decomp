@@ -76,6 +76,8 @@ public:
     void present_cached_display(
         bool black,
         bool present_swap_chain = true);
+    // render_api.h wait_until_caught_up.
+    void wait_until_caught_up(std::int64_t most_ns);
     void wait_for_render_idle();
     // At a host's exit, which ends the process without the renderer's shutdown: every picture handed to an extension
     // (present_snapshot_path) taken from the GPU and written, on the render thread. False when it did not answer

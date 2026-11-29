@@ -54,6 +54,16 @@ struct RenderConfig {
     // The game's fixed tick rate (game_step.h): 60 x k ticks a second, k in kTickMultipliers. Read once at start.
     unsigned tick_rate           = static_cast<unsigned>(kAuthoredStepsPerSecond);
 
+    // VSync off: show each frame at once, tearing where the frame changes mid-refresh (Vulkan IMMEDIATE), the lowest
+    // latency. Off: the newest finished frame replaces a waiting one at the next refresh (MAILBOX), no tearing, up to a
+    // refresh later.
+    bool     allow_tearing       = true;
+
+    // The game reads input for a frame only once the render thread and the GPU have caught up (render_api.h
+    // wait_until_caught_up): no frame waits behind another, so input is never older than one frame of work. Costs
+    // nothing when the GPU keeps up; when it does not, the fixed tick catches up the ticks the wait took.
+    bool     low_latency         = true;
+
     // Mip LOD bias in units of 0.5 LOD levels (0 full detail, 2 quarter), applied to every sampler.
     unsigned texture_lod_bias    = 0;
 

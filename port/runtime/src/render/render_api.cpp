@@ -31,6 +31,10 @@ void set_step_moment(std::int64_t qpc) noexcept {
     backend().set_step_moment(qpc);
 }
 
+void wait_until_caught_up(std::int64_t most_ns) {
+    backend().wait_until_caught_up(most_ns);
+}
+
 void wait_for_render_idle() {
     backend().wait_for_render_idle();
 }

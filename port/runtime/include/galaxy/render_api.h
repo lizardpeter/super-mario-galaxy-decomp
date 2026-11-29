@@ -77,6 +77,10 @@ void set_step_moment(std::int64_t qpc) noexcept;
 
 // Blocks until the render queue and every in-flight render chunk are idle.
 void wait_for_render_idle();
+// Simulation thread, before it reads input for a frame (low_latency): blocks until the render thread has taken and
+// submitted every frame and the GPU has finished them, at most `most_ns`, so the frame about to be made waits behind
+// none (the CPU-GPU queue NVIDIA Reflex and AMD Anti-Lag empty, on every GPU).
+void wait_until_caught_up(std::int64_t most_ns);
 
 // At a host's exit that ends the process without the renderer's shutdown: the pictures handed to an extension are
 // taken from the GPU and written first. False when the render thread did not answer within `limit_ms`.

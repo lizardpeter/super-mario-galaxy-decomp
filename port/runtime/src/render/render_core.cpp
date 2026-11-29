@@ -679,6 +679,31 @@ bool RenderCore::finish_pictures(std::chrono::milliseconds limit) {
     return pictures_finished_cv_.wait_for(lock, limit, [this] { return pictures_finished_; });
 }
 
+void RenderCore::wait_until_caught_up(std::int64_t most_ns) {
+    if (!initialized_ || most_ns <= 0) {
+        return;
+    }
+    const auto until = std::chrono::steady_clock::now() + std::chrono::nanoseconds(most_ns);
+    {
+        const GameWaitTimer game_wait{game_wait_qpc_};
+        std::unique_lock<std::mutex> lock(queue_mutex_);
+        const bool idle = queue_space_cv_.wait_until(lock, until, [this] {
+            return stop_render_thread_ || render_thread_error_ != nullptr ||
+                   (frame_queue_.empty() && render_chunks_in_flight_ == 0u && present_chunks_in_flight_ == 0u);
+        });
+        if (!idle || stop_render_thread_ || render_thread_error_ != nullptr) {
+            return;  // the render thread's error is rethrown by the next submit
+        }
+    }
+    // Every frame is submitted: the GPU's turn, in the time left.
+    if constexpr (requires(Renderer& r) { r.wait_gpu_caught_up(std::uint64_t{}); }) {
+        const auto left = std::chrono::duration_cast<std::chrono::nanoseconds>(until - std::chrono::steady_clock::now()).count();
+        if (left > 0) {
+            renderer_.wait_gpu_caught_up(static_cast<std::uint64_t>(left));
+        }
+    }
+}
+
 void RenderCore::wait_for_render_idle() {
     if (!initialized_) {
         return;

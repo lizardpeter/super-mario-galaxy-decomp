@@ -66,6 +66,30 @@ int main() {
         clock.set_next(1'000'000'000 + 7 * 33'333'334);
         expect(!clock.due(1'000'000'000, 33'333'334).cut, "seven 30 Hz periods ahead is within eight periods");
     }
+    // The fixed tick's catch-up (docs/fixed-tick.md): a wake-up on time runs one tick; a late one runs the ticks it missed and
+    // keeps the next on the grid; past the cap the rest is dropped and the grid starts again from now.
+    {
+        galaxy::FrameDue clock;
+        const std::int64_t due = 2'000'000'000;
+        expect(clock.catch_up(due, due + kPeriod / 4, kPeriod, 4) == 1u, "on time: one tick");
+        expect(clock.next() == due + kPeriod, "on time: the next tick one period on");
+        expect(clock.catch_up(due, due + 2 * kPeriod + kPeriod / 2, kPeriod, 4) == 3u, "2.5 periods late: three ticks");
+        expect(clock.next() == due + 3 * kPeriod, "the next tick stays on the grid, not one period from the wake-up");
+        expect(clock.catch_up(due, due + 3 * kPeriod, kPeriod, 4) == 4u, "exactly three periods late: four ticks");
+        expect(clock.next() == due + 4 * kPeriod, "and the fifth is next");
+        const std::int64_t late = due + 10 * kPeriod + 7;
+        expect(clock.catch_up(due, late, kPeriod, 4) == 4u, "ten periods late: the cap");
+        expect(clock.next() == late + kPeriod, "past the cap the grid starts again one period from now");
+        // Real time is kept: a thousand wake-ups each a third of a period late run a thousand ticks, one each.
+        galaxy::FrameDue steady;
+        std::int64_t next = due;
+        std::uint64_t ticks = 0;
+        for (int i = 0; i < 1000; ++i) {
+            ticks += steady.catch_up(next, next + kPeriod / 3, kPeriod, 4);
+            next = steady.next();
+        }
+        expect(ticks == 1000u && next == due + 1000 * kPeriod, "late wake-ups lose no time");
+    }
     if (failures != 0) {
         std::printf("frame due tests FAILED\n");
         return 1;

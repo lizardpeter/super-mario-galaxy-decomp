@@ -49,6 +49,23 @@ public:
         if (now_ns >= next_ns_) next_ns_ = now_ns + period_ns;
     }
 
+    // The fixed tick's catch-up (docs/fixed-tick.md): the wait for the tick due at `due_ns` ended at `now_ns`. Returns how
+    // many ticks are due now (1, or more after a late wake-up, at most `most`) and keeps the next one on the tick grid
+    // (due_ns + ticks x period), so no time is lost to a late wake-up; past `most` the rest is dropped and the grid starts
+    // again one period from now.
+    [[nodiscard]] std::uint32_t catch_up(std::int64_t due_ns, std::int64_t now_ns, std::int64_t period_ns,
+                                         std::uint32_t most) noexcept {
+        std::uint32_t ticks = 1;
+        std::int64_t next = due_ns + period_ns;
+        while (now_ns >= next && ticks < most) {
+            next += period_ns;
+            ++ticks;
+        }
+        next_ns_ = now_ns >= next ? now_ns + period_ns : next;
+        started_ = true;
+        return ticks;
+    }
+
     // The next frame at a moment chosen by the caller (a display's own vsync, a phase correction): in the runtime's clock.
     void set_next(std::int64_t next_ns) noexcept {
         next_ns_ = next_ns;

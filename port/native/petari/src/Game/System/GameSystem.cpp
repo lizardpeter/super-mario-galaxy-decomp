@@ -187,11 +187,18 @@ void GameSystem::initAfterSystemArchiveLoaded() {
 void GameSystem::frameLoop() {
     NebulaLoadTrace::frame();
     // The frame's wait comes before its update, so the input it reads is drawn at once, not a frame later.
-    NebulaFrameClock::sleepUntilFrame();
+    const u32 ticksDue = NebulaFrameClock::sleepUntilFrame();
     // The world clock (services/time.md 3, 4): this frame's world steps; 1 with no mod using time.
     const u32 worldSteps = luma::time::beginFrame();
     update();
     calcAnim();
+    // The fixed tick's catch-up (docs/fixed-tick.md): ticks that fell due during a late frame run here, without a draw
+    // between them, so the game keeps real time on a machine that cannot draw every tick. None once the game holds the
+    // scene, a scene change or reset is asked, or a movie or the skip began (as the world steps below).
+    for (u32 tick = 1; tick < ticksDue && luma::time::canStepAgain(); tick++) {
+        update();
+        calcAnim();
+    }
     // A rate above real time: more world steps, each with its own controls, scene update and animation; the frame's own
     // parts ran once in update(). None once the game holds the scene itself (it decided so in the first update), a scene
     // change or reset is asked, or a movie or the skip began.
